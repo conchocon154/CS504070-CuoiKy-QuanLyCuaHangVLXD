@@ -1,0 +1,39 @@
+---
+config:
+  flowchart:
+    rankSpacing: 30
+    nodeSpacing: 30
+---
+flowchart TB
+  subgraph MUA["① purchasing · MUA_HANG lập đơn, mỗi dòng phải trỏ tới đúng một mã"]
+    p0{"Dòng đơn chọn hàng có sẵn<br/>hay gõ tên hàng mới?"}
+    p1["Hàng có sẵn: XM-PCB40 (id = 1)<br/>PO-2026-00001 · đặt 50 bao"]
+    p2["Hàng mới: chỉ gõ tên, ĐVT<br/>catalog POST /items/resolve"]
+  end
+  subgraph CAT["② catalog · so khóa tên + ĐVT bỏ dấu (name_key)"]
+    c1["Đã có → dùng mã cũ, 200<br/>'keo dan gach C1 bao 25kg' → KEO-0001"]
+    c2["Chưa có → next_item_code, 201<br/>'Xi măng PCB30 bao 50 kg' → XM-0002<br/>tiền tố đoán từ tên, số theo bộ đếm từng nhóm"]
+  end
+  p3["po_lines chỉ lưu item_id<br/>số đơn do next_doc_number cấp"]
+  subgraph NHAN["③ purchasing · THU_KHO nhận PO-2026-00001"]
+    n1["Gõ XM-PCB40 hoặc quét mã vạch<br/>GET /items/lookup/{giá trị} → id = 1"]
+    n2["Kiểm nghiệm: giao 50 · đạt 48 · không đạt 2 (bao rách)<br/>lô L2612 · hạn 2027-04-30 · kệ B-02-01"]
+    n3["KN-2026-00001 · PN-2026-00001<br/>receipts 48 bao · PENDING kèm khóa"]
+  end
+  subgraph KHO["④ inventory · ghi tồn"]
+    i1["movements: IN 48 · doc_no PN-2026-00001<br/>idem_key = khóa của phiếu chờ"]
+    i2["stock_lots: KHO-01 · XM-PCB40 · L2612 · B-02-01<br/>NCC-01 · nhập 2026-12-02 · hạn 2027-04-30 · 48 bao"]
+  end
+  r1(["đơn vẫn ORDERED, chờ giao bù 2 bao"])
+
+  p0 -->|có sẵn| p1
+  p0 -->|hàng mới| p2
+  p2 --> c1
+  p2 --> c2
+  p1 --> p3
+  c1 --> p3
+  c2 --> p3
+  p3 --> n1 --> n2 --> n3
+  n3 -->|"POST /movements/receive<br/>+ Idempotency-Key"| i1
+  i1 --> i2
+  i1 -->|201| r1

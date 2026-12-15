@@ -1,0 +1,49 @@
+---
+config:
+  flowchart:
+    rankSpacing: 38
+    nodeSpacing: 40
+---
+flowchart TB
+  subgraph MH["Mua hàng · purchasing"]
+    s1["1. Lập đơn mua<br/>PO-2026-xxxxx · DRAFT"]
+    s2{"2. Xác nhận đơn<br/>tổng > hạn mức?"}
+  end
+  subgraph QL["Quản lý"]
+    pa(["PENDING_APPROVAL"])
+    dq{"Duyệt?"}
+  end
+  rj(["REJECTED"])
+  subgraph TK["Thủ kho · purchasing + catalog + inventory"]
+    s3["3. Đơn ORDERED<br/>chuẩn bị chỗ trên kệ"]
+    s4["4. Tiếp nhận<br/>đối chiếu phiếu giao,<br/>hóa đơn với đơn"]
+    s5["5. Quét mã vạch / tra mã<br/>xác định đúng vật tư"]
+    s6["6. Kiểm nghiệm<br/>đếm · đạt / không đạt · lý do<br/>số lô · hạn dùng · vị trí kệ"]
+    bb["Biên bản kiểm nghiệm<br/>KN-2026-xxxxx (03-VT)"]
+    d6{"Có hàng đạt?"}
+    s7["7. Nhập kho phần đạt<br/>phiếu nhập PN-2026-xxxxx<br/>(01-VT) · tồn theo kho, lô, kệ"]
+    s8["8. Cất hàng lên kệ"]
+    s9["9. Trả nhà cung cấp<br/>phần không đạt · dòng đơn<br/>vẫn mở, chờ giao bù"]
+    d8{"Đủ số đạt<br/>mọi dòng?"}
+    rc(["RECEIVED"])
+  end
+  subgraph KT["Kế toán · ngoài hệ thống"]
+    s10["10. Ký chứng từ, đối chiếu<br/>hóa đơn với phiếu nhập,<br/>hạch toán"]
+  end
+
+  s1 --> s2
+  s2 -->|Không| s3
+  s2 -->|Có| pa
+  pa --> dq
+  dq -->|Duyệt| s3
+  dq -->|Từ chối| rj
+  s3 --> s4 --> s5 --> s6 --> bb --> d6
+  bb -.->|có hàng không đạt| s9
+  d6 -->|Có| s7
+  d6 -->|Không| s9
+  s7 --> s8 --> d8
+  s9 --> d8
+  d8 -->|Chưa: chờ lần giao sau| s3
+  d8 -->|Đủ| rc
+  rc --> s10
+  s7 -.->|phiếu nhập in ra| s10

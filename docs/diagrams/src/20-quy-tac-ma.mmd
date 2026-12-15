@@ -1,0 +1,34 @@
+---
+config:
+  flowchart:
+    rankSpacing: 34
+    nodeSpacing: 34
+---
+flowchart TB
+  in["THU_KHO gửi POST /items<br/>mã ' xm-pcb50 ' · tên · ĐVT · mã vạch (tùy chọn) · theo dõi lô?"]
+  n1["normalize_code: bỏ khoảng trắng hai đầu,<br/>đổi chữ hoa → XM-PCB50"]
+  q1{"Khớp mẫu<br/>^[A-Z0-9][A-Z0-9._-]*$ ?"}
+  e1(["422 · 'Xi măng 50' không hợp lệ:<br/>có dấu, có khoảng trắng"])
+  q2{"Có mã vạch?"}
+  q3{"8, 12, 13 hoặc 14 chữ số<br/>và chữ số cuối đúng Mod 10?"}
+  e2(["422 · 2000000000016<br/>sai chữ số kiểm tra"])
+  q4{"Mã hoặc mã vạch đã có?<br/>chỉ mục UNIQUE, kể cả vật tư ngừng dùng"}
+  e3(["409 · trùng mã, hoặc mã vạch<br/>đã gắn với vật tư khác"])
+  ok(["201 · lưu items, id tự tăng"])
+
+  subgraph SAU["Sau khi tạo"]
+    u1["PUT /items/{id} đổi code"] --> e4(["409 · không được đổi mã"])
+    u2["DELETE /items/{id}"] --> s2(["active = 0 · mã giữ lại,<br/>không cấp cho hàng khác"])
+    u3["GET /items/lookup/{giá trị}"] --> s3(["khớp tuyệt đối mã hoặc mã vạch<br/>2000000000015 → OC-M6"])
+  end
+
+  in --> n1 --> q1
+  q1 -->|Không| e1
+  q1 -->|Có| q2
+  q2 -->|Không| q4
+  q2 -->|Có| q3
+  q3 -->|Không| e2
+  q3 -->|Có| q4
+  q4 -->|Có| e3
+  q4 -->|Chưa| ok
+  ok -.-> SAU

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="432" viewBox="0 0 1040 432" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="tri" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 Z" fill="#fff" stroke="#1f2937" stroke-width="1.4"/></marker><marker id="open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path d="M0,0 L11,6 L0,12" fill="none" stroke="#1f2937" stroke-width="1.4"/></marker></defs>
+<rect width="1040" height="432" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="700" fill="#111827">Phân hệ Báo cáo và phân tích (reporting-service)</text>
+<rect x="315" y="70" width="410" height="276" rx="6" fill="#f9fafb" stroke="#374151" stroke-width="1.4"/>
+<text x="327" y="90" font-size="12.5" font-weight="700" fill="#374151" text-anchor="start">Báo cáo và phân tích</text>
+<line x1="164" y1="207" x2="355" y2="120" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="876" y1="207" x2="685" y2="120" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="164" y1="207" x2="355" y2="182" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="876" y1="207" x2="685" y2="182" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="164" y1="207" x2="355" y2="244" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="876" y1="207" x2="685" y2="244" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="164" y1="207" x2="355" y2="306" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="876" y1="207" x2="685" y2="306" stroke="#4b5563" stroke-width="1.2"/>
+<ellipse cx="520" cy="120" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="124" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-R1</tspan>  Xem tổng quan và việc tồn đọng</text>
+<ellipse cx="520" cy="182" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="186" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-R2</tspan>  Phân tích bán hàng</text>
+<ellipse cx="520" cy="244" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="248" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-R3</tspan>  Phân tích tồn kho</text>
+<ellipse cx="520" cy="306" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="310" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-R4</tspan>  Đánh giá nhà cung cấp</text>
+<circle cx="140" cy="173.0" r="12" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="185" x2="140" y2="229" stroke="#1f2937" stroke-width="2"/>
+<line x1="116" y1="207" x2="164" y2="207" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="229" x2="124" y2="257" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="229" x2="156" y2="257" stroke="#1f2937" stroke-width="2"/>
+<text x="140" y="277" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">Quản lý</text>
+<text x="140" y="293" font-size="12" font-weight="400" fill="#374151" text-anchor="middle">(QUAN_LY)</text>
+<circle cx="900" cy="173.0" r="12" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+<line x1="900" y1="185" x2="900" y2="229" stroke="#1f2937" stroke-width="2"/>
+<line x1="876" y1="207" x2="924" y2="207" stroke="#1f2937" stroke-width="2"/>
+<line x1="900" y1="229" x2="884" y2="257" stroke="#1f2937" stroke-width="2"/>
+<line x1="900" y1="229" x2="916" y2="257" stroke="#1f2937" stroke-width="2"/>
+<text x="900" y="277" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">Kế toán</text>
+<text x="900" y="293" font-size="12" font-weight="400" fill="#374151" text-anchor="middle">(KE_TOAN)</text>
+<text x="20" y="386" font-size="12" font-weight="400" fill="#374151" text-anchor="start">Thủ kho, Mua hàng, Bán hàng không có quyền xem báo cáo (dữ liệu tài chính).</text>
+<text x="20" y="404" font-size="12" font-weight="400" fill="#374151" text-anchor="start">Đơn đã hoàn kho không tính vào doanh thu.</text>
+</svg>

@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý cửa hàng vật liệu xây dựng v2</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1d2330; --muted:#6b7280; --line:#e3e6eb; --accent:#2563eb; --warn:#dc2626; --ok:#16a34a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { background:#111827; color:#fff; padding:14px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  header h1 { font-size:18px; margin:0; }
+  .health span { margin-left:10px; font-size:12px; }
+  nav { display:flex; gap:4px; padding:10px 20px 0; flex-wrap:wrap; }
+  nav button { border:1px solid var(--line); background:#fff; padding:8px 14px; border-radius:8px 8px 0 0; cursor:pointer; color:var(--muted); }
+  nav button.active { color:var(--accent); font-weight:600; border-bottom-color:#fff; }
+  nav button[hidden] { display:none; }
+  main { padding:0 20px 40px; }
+  section { display:none; background:var(--card); border:1px solid var(--line); border-radius:0 8px 8px 8px; padding:16px; }
+  section.active { display:block; }
+  h2 { font-size:16px; margin:4px 0 12px; }
+  h3 { font-size:14px; margin:18px 0 8px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; background:#fafafa; }
+  td.num, th.num { text-align:right; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; align-items:end; margin-bottom:12px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:14px; }
+  .kpi { border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .kpi b { display:block; font-size:18px; margin-top:4px; }
+  label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:3px; }
+  input, select { padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; color:var(--text); background:#fff; }
+  button.primary, button.small { background:var(--accent); color:#fff; border:0; padding:8px 14px; border-radius:6px; cursor:pointer; font:inherit; }
+  button.small { padding:4px 9px; font-size:12px; background:#eef2ff; color:var(--accent); }
+  button.danger { background:#fee2e2; color:var(--warn); }
+  button.danger:not(.small) { padding:8px 14px; border:0; border-radius:6px; cursor:pointer; font:inherit; font-weight:600; }
+  [hidden] { display:none !important; }
+  .hint { font-size:12.5px; color:#334155; background:#f1f5f9; border-radius:6px; padding:6px 10px; margin:0 0 10px; }
+  .hint:empty { display:none; }
+  .card + .card { margin-top:14px; }
+  .card h3 { margin:0 0 10px; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; background:#eef2ff; color:var(--accent); }
+  .tag.DRAFT { background:#f3f4f6; color:var(--muted); }
+  .tag.ORDERED, .tag.SUBMITTED, .tag.PENDING_APPROVAL { background:#fef3c7; color:#92400e; }
+  .tag.RECEIVED, .tag.SHIPPED, .tag.IN { background:#dcfce7; color:var(--ok); }
+  .tag.CANCELLED, .tag.REJECTED, .tag.OUT { background:#fee2e2; color:var(--warn); }
+  .low { color:var(--warn); font-weight:600; }
+  .msg { margin:10px 0; padding:8px 12px; border-radius:6px; font-size:13px; display:none; }
+  .msg.ok { display:block; background:#dcfce7; color:#166534; }
+  .msg.err { display:block; background:#fee2e2; color:#991b1b; }
+  .card { border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; background:#fff; }
+  .card input { padding:5px 6px; }
+  .empty { color:var(--muted); padding:12px 0; }
+  .note { color:var(--muted); font-size:12px; margin:6px 0 10px; }
+  .bar { height:8px; background:#e5e7eb; border-radius:4px; overflow:hidden; min-width:120px; }
+  .bar i { display:block; height:100%; background:var(--accent); }
+  .wrap { overflow-x:auto; }
+  .ports { color:var(--muted); font-size:12px; margin-top:16px; }
+  .ports a { color:var(--accent); }
+  @media (max-width: 640px) { main { padding:0 10px 30px; } nav { padding:8px 10px 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Quản lý cửa hàng vật liệu xây dựng · v2 (bản demo)</h1>
+  <div class="health"><span id="health" style="margin:0"></span></div>
+  <div style="font-size:12px"><span id="who" style="margin-right:10px"></span><button class="small" onclick="logout()">Đăng xuất</button></div>
+</header>
+
+<div id="login" style="display:none;position:fixed;inset:0;background:rgba(17,24,39,.6);align-items:center;justify-content:center;z-index:10">
+  <form onsubmit="doLogin(event)" style="background:#fff;padding:24px;border-radius:10px;width:340px;display:grid;gap:10px">
+    <h2 style="margin:0">Đăng nhập</h2>
+    <label>Tên đăng nhập<input id="l-user" required autocomplete="username"></label>
+    <label>Mật khẩu<input id="l-pass" type="password" required autocomplete="current-password"></label>
+    <button class="primary" type="submit">Đăng nhập</button>
+    <div id="l-msg" style="color:#991b1b;font-size:13px"></div>
+    <div style="font-size:12px;color:#6b7280">
+      Tài khoản demo (chỉ dùng nội bộ): admin, quanly, thukho, muahang, banhang, ketoan.
+      Mật khẩu do nhóm cấp riêng cho từng người.
+    </div>
+  </form>
+</div>
+
+<nav>
+  <button data-tab="dash" data-roles="*" class="active">Tổng quan</button>
+  <button data-tab="items" data-roles="*">Vật tư</button>
+  <button data-tab="stock" data-roles="*">Kho & tồn kho</button>
+  <button data-tab="move" data-roles="*">Nhập / xuất</button>
+  <button data-tab="po" data-roles="*">Mua hàng</button>
+  <button data-tab="so" data-roles="*">Bán hàng</button>
+  <button data-tab="analysis" data-roles="QUAN_LY,KE_TOAN">Phân tích</button>
+  <button data-tab="users" data-roles="*">Vai trò & tài khoản</button>
+</nav>
+
+<main>
+  <!-- Tổng quan -->
+  <section id="tab-dash" class="active">
+    <h2>Tổng quan</h2>
+    <div class="kpis" id="kpis"></div>
+    <h3>Việc cần xử lý</h3>
+    <div class="wrap"><table id="pipeline-table"></table></div>
+    <h3>Vật tư dưới mức tồn tối thiểu</h3>
+    <div class="wrap"><table id="low-table"></table></div>
+  </section>
+
+  <!-- Vật tư -->
+  <section id="tab-items">
+    <h2>Danh mục vật tư (catalog-service)</h2>
+    <div class="grid" data-write="THU_KHO">
+      <label>Mã (để trống = tự sinh)<input id="i-code" placeholder="tự sinh, ví dụ XM-0001" title="Để trống để hệ thống tự cấp mã theo nhóm hàng. Nếu gõ tay: chữ không dấu, số, - _ . ; không khoảng trắng. Không đổi được sau khi tạo"></label>
+      <label>Tên vật tư<input id="i-name" placeholder="Xi măng PCB40"></label>
+      <label>Đơn vị<input id="i-unit" placeholder="bao"></label>
+      <label>Nhóm<input id="i-cat" placeholder="Xi măng"></label>
+      <label>Tồn tối thiểu<input id="i-min" type="number" min="0" value="0"></label>
+      <label>Giá nhập tham chiếu<input id="i-price" type="number" min="0" value="0"></label>
+      <label>Mã vạch (nếu có)<input id="i-barcode" inputmode="numeric" placeholder="EAN-13 trên bao bì"></label>
+      <label>Thuế suất GTGT<select id="i-vat"><option value="10">10%</option><option value="5">5%</option><option value="0">0%</option></select></label>
+      <label>Giảm 2% theo NQ 204/2025<select id="i-vat-red"><option value="1">Được giảm (10% → 8%)</option><option value="0">Không giảm: kim loại, khai khoáng (Phụ lục I)</option></select></label>
+      <label>Theo dõi lô, hạn dùng<select id="i-lot"><option value="0">Không</option><option value="1">Có (hàng có hạn dùng)</option></select></label>
+      <button class="primary" id="btn-item" onclick="addItem()">Thêm vật tư</button>
+      <button id="btn-item-cancel" hidden onclick="cancelEditItem()">Hủy sửa</button>
+    </div>
+    <p class="note">Để trống ô Mã, hệ thống tự cấp mã theo nhóm đoán từ tên hàng (XM-0001, THEP-0002...). Cùng tên và đơn vị tính (không phân biệt dấu, hoa thường, khoảng trắng) là cùng một món, không tạo mã thứ hai. Mã không đổi sau khi tạo. Mã vạch được kiểm tra chữ số cuối theo GS1.</p>
+    <div id="msg-items" class="msg"></div>
+    <div class="grid">
+      <label>Tra mã hoặc quét mã vạch<input id="lookup-code" placeholder="OC-M6 hoặc 893..." onkeydown="if(event.key==='Enter')lookupItem()"></label>
+      <button onclick="lookupItem()">Tra</button>
+    </div>
+    <div id="msg-lookup" class="msg"></div>
+    <div class="wrap"><table id="items-table"></table></div>
+  </section>
+
+  <!-- Kho & tồn -->
+  <section id="tab-stock">
+    <h2>Kho</h2>
+    <div class="grid" data-write="THU_KHO">
+      <label>Mã kho<input id="w-code" placeholder="KHO-01"></label>
+      <label>Tên kho<input id="w-name" placeholder="Kho chính"></label>
+      <label>Địa chỉ<input id="w-loc" placeholder="Quận 9, TP.HCM"></label>
+      <button class="primary" onclick="addWarehouse()">Thêm kho</button>
+    </div>
+    <div id="msg-stock" class="msg"></div>
+    <div class="wrap"><table id="wh-table"></table></div>
+    <h3>Tồn kho theo kho</h3>
+    <div class="wrap"><table id="stock-table"></table></div>
+    <h3>Tồn theo lô, hạn dùng, vị trí kệ</h3>
+    <p class="note">Xếp theo thứ tự xuất FEFO: lô hết hạn trước được xuất trước. Lô đã hết hạn không được xuất.</p>
+    <div class="wrap"><table id="lots-table"></table></div>
+  </section>
+
+  <!-- Nhập / xuất -->
+  <section id="tab-move">
+    <h2>Nhập / xuất kho (inventory-service)</h2>
+    <div class="card" data-write="THU_KHO">
+      <h3>Nhập kho</h3>
+      <div class="grid">
+        <label>Kho<select id="in-wh" onchange="moveInfo('in')"></select></label>
+        <label>Loại hàng<select id="in-mode" onchange="toggleInMode()"><option value="old">Hàng có sẵn trong danh mục</option><option value="new">Hàng mới (hệ thống tự sinh mã)</option></select></label>
+        <label class="in-old">Vật tư<select id="in-item" onchange="moveInfo('in')"></select></label>
+        <label class="in-new" hidden>Tên hàng<input id="in-name" placeholder="Xi măng PCB30 bao 50 kg"></label>
+        <label class="in-new" hidden>Đơn vị<input id="in-unit" placeholder="bao"></label>
+        <label class="in-new" hidden>Nhóm<input id="in-cat" placeholder="Xi măng"></label>
+        <label class="in-new" hidden>Mã vạch (nếu có)<input id="in-barcode" inputmode="numeric"></label>
+        <label class="in-new" hidden>Theo dõi lô, hạn dùng<select id="in-lot" onchange="moveInfo('in')"><option value="0">Không</option><option value="1">Có</option></select></label>
+      </div>
+      <div id="in-info" class="hint"></div>
+      <div class="grid">
+        <label>Số lượng<input id="in-qty" type="number" min="0" step="any" placeholder="0"></label>
+        <label>Số chứng từ<input id="in-ref" placeholder="Phiếu giao của NCC..."></label>
+        <label>Số lô<input id="in-lotno" placeholder="L2612A"></label>
+        <label>Hạn dùng<input id="in-exp" type="date"></label>
+        <label>Vị trí kệ<input id="in-bin" placeholder="A-01-03"></label>
+        <label>Nhà cung cấp (nguồn hàng)<select id="in-sup"></select></label>
+        <label>Ngày nhập (bỏ trống = hôm nay)<input id="in-rdate" type="date"></label>
+        <label>Ghi chú<input id="in-note"></label>
+        <button class="primary" id="btn-in" onclick="moveIn()">Nhập kho</button>
+      </div>
+      <p class="note">Hàng mới: không gõ mã, hệ thống tự cấp mã theo nhóm (XM-0001...); tên và đơn vị trùng hàng đã có thì dùng lại mã cũ. Nhận hàng theo đơn mua thì dùng nút Kiểm nghiệm, nhận hàng ở tab Mua hàng.</p>
+    </div>
+    <div class="card" data-write="THU_KHO">
+      <h3>Xuất kho</h3>
+      <div class="grid">
+        <label>Kho<select id="out-wh" onchange="moveInfo('out')"></select></label>
+        <label>Vật tư<select id="out-item" onchange="moveInfo('out')"></select></label>
+        <label>Số lượng<input id="out-qty" type="number" min="0" step="any" placeholder="0"></label>
+        <label>Số chứng từ<input id="out-ref" placeholder="Công trình, phiếu tay..."></label>
+        <label>Lô cụ thể (bỏ trống = FEFO)<input id="out-lotno"></label>
+        <label>Kệ (tùy chọn)<input id="out-bin"></label>
+        <label>Chỉ lấy hàng của NCC<select id="out-sup" onchange="moveInfo('out')"></select></label>
+        <label>Chỉ lấy lô nhập ngày<input id="out-rdate" type="date" onchange="moveInfo('out')"></label>
+        <label>Ghi chú<input id="out-note"></label>
+        <button class="danger" id="btn-out" onclick="moveOut()">Xuất kho</button>
+      </div>
+      <div id="out-info" class="hint"></div>
+      <p class="note">Xuất cho đơn bán thì dùng nút Giao hàng ở tab Bán hàng để có phiếu giao hàng và hóa đơn.</p>
+    </div>
+    <div id="msg-move" class="msg"></div>
+    <h3>Lịch sử nhập / xuất gần đây</h3>
+    <div class="wrap"><table id="mv-table"></table></div>
+  </section>
+
+  <!-- Mua hàng -->
+  <section id="tab-po">
+    <h2>Nhà cung cấp</h2>
+    <div class="grid" data-write="MUA_HANG">
+      <label>Mã NCC<input id="s-code" placeholder="NCC-01"></label>
+      <label>Tên NCC<input id="s-name" placeholder="Công ty TNHH ABC"></label>
+      <label>Điện thoại<input id="s-phone"></label>
+      <label>Địa chỉ<input id="s-addr"></label>
+      <button class="primary" onclick="addSupplier()">Thêm NCC</button>
+    </div>
+    <div class="wrap"><table id="sup-table"></table></div>
+
+    <h2 style="margin-top:22px">Tạo đơn mua hàng</h2>
+    <p class="note">Đơn có tổng tiền trên hạn mức sẽ chờ QUAN_LY duyệt sau khi xác nhận.</p>
+    <div class="grid" data-write="MUA_HANG">
+      <label>Nhà cung cấp<select id="po-sup"></select></label>
+      <label>Nhập vào kho<select id="po-wh"></select></label>
+      <label>Vật tư<select id="po-item"></select></label>
+      <label>Số lượng<input id="po-qty" type="number" min="0" step="any" value="10"></label>
+      <label>Đơn giá (bỏ trống = theo catalog)<input id="po-price" type="number" min="0" step="any"></label>
+      <button class="small" onclick="addPoLine()">+ Thêm dòng</button>
+    </div>
+    <div class="grid" data-write="MUA_HANG">
+      <label>Hoặc hàng mới: tên hàng<input id="pn-name" placeholder="Xi măng PCB30 bao 50 kg"></label>
+      <label>Đơn vị<input id="pn-unit" placeholder="bao"></label>
+      <label>Nhóm<input id="pn-cat" placeholder="Xi măng"></label>
+      <label>Mã vạch (nếu có)<input id="pn-barcode" inputmode="numeric"></label>
+      <label>Theo dõi lô, hạn dùng<select id="pn-lot"><option value="0">Không</option><option value="1">Có</option></select></label>
+      <button class="small" onclick="addPoNewLine()">+ Thêm hàng mới</button>
+    </div>
+    <p class="note">Hàng mới không cần gõ mã: khi tạo đơn, hệ thống tự cấp mã theo nhóm (XM-0001...). Tên trùng hàng đã có thì dùng lại mã cũ. Số lượng và đơn giá lấy ở hàng trên.</p>
+    <div class="wrap"><table id="po-draft"></table></div>
+    <div class="grid" data-write="MUA_HANG" style="margin-top:10px">
+      <label>Ghi chú<input id="po-note"></label>
+      <button class="primary" onclick="createPo()">Tạo đơn (nháp)</button>
+    </div>
+    <div id="msg-po" class="msg"></div>
+    <h3>Danh sách đơn mua</h3>
+    <div class="wrap"><table id="po-table"></table></div>
+    <div id="po-receive" class="card" style="display:none;margin-top:14px"></div>
+  </section>
+
+  <!-- Bán hàng -->
+  <section id="tab-so">
+    <h2>Khách hàng</h2>
+    <div class="grid" data-write="BAN_HANG">
+      <label>Mã KH<input id="c-code" placeholder="KH-01"></label>
+      <label>Tên khách hàng<input id="c-name" placeholder="Anh Hùng - công trình"></label>
+      <label>Điện thoại<input id="c-phone"></label>
+      <label>Địa chỉ<input id="c-addr"></label>
+      <button class="primary" onclick="addCustomer()">Thêm khách</button>
+    </div>
+    <div id="msg-customer" class="msg"></div>
+    <div class="wrap"><table id="cus-table"></table></div>
+
+    <h2 style="margin-top:22px">Tạo đơn bán</h2>
+    <p class="note">Giá bán mặc định = giá nhập tham chiếu + phần trăm lợi nhuận của hệ thống. Gửi đơn không giữ chỗ tồn; thủ kho giao hàng mới kiểm tra tồn thật.</p>
+    <div class="grid" data-write="BAN_HANG">
+      <label>Khách hàng<select id="so-cus"></select></label>
+      <label>Xuất từ kho<select id="so-wh"></select></label>
+      <label>Vật tư<select id="so-item"></select></label>
+      <label>Số lượng<input id="so-qty" type="number" min="0" step="any" value="1"></label>
+      <label>Giá bán chưa thuế (bỏ trống = mặc định)<input id="so-price" type="number" min="0" step="any"></label>
+      <label>Khách chỉ định NCC<select id="so-sup"></select></label>
+      <label>Khách chỉ định lô nhập ngày<input id="so-rdate" type="date"></label>
+      <label>Khách chỉ định số lô<input id="so-lot"></label>
+      <button class="small" onclick="addSoLine()">+ Thêm dòng</button>
+    </div>
+    <div class="wrap"><table id="so-draft"></table></div>
+    <div class="grid" data-write="BAN_HANG" style="margin-top:10px">
+      <label>Ghi chú<input id="so-note"></label>
+      <button class="primary" onclick="createSo()">Tạo đơn (nháp)</button>
+    </div>
+    <div id="msg-so" class="msg"></div>
+    <div id="so-ship" class="card" style="display:none;margin:10px 0"></div>
+    <h3>Danh sách đơn bán</h3>
+    <div class="wrap"><table id="so-table"></table></div>
+  </section>
+
+  <!-- Phân tích -->
+  <section id="tab-analysis">
+    <h2>Phân tích (reporting-service)</h2>
+    <div class="grid">
+      <label>Kỳ tính vòng quay (ngày)<input id="an-days" type="number" min="1" max="365" value="30"></label>
+      <button class="small" onclick="loadAnalysis()">Làm mới</button>
+    </div>
+    <h3>Doanh thu và lợi nhuận theo tháng (đơn đã giao)</h3>
+    <div class="wrap"><table id="an-month"></table></div>
+    <h3>Phân loại ABC theo doanh thu</h3>
+    <p class="note">A: 80% doanh thu đầu tiên · B: 15% tiếp theo · C: phần còn lại.</p>
+    <div class="wrap"><table id="an-abc"></table></div>
+    <h3>Lợi nhuận theo khách hàng</h3>
+    <div class="wrap"><table id="an-margin"></table></div>
+    <h3>Hiệu suất nhà cung cấp (đơn đã duyệt)</h3>
+    <div class="wrap"><table id="an-supplier"></table></div>
+    <h3>Giá trị tồn kho</h3>
+    <div class="wrap"><table id="an-stockvalue"></table></div>
+    <h3>Vòng quay tồn kho</h3>
+    <div class="wrap"><table id="an-turnover"></table></div>
+  </section>
+
+  <!-- Vai trò & tài khoản -->
+  <section id="tab-users">
+    <h2>Vai trò nghiệp vụ</h2>
+    <p class="note">ADMIN là vai trò tổng, có mọi quyền, nên không liệt kê trong các bảng dưới đây.</p>
+    <div class="wrap"><table id="role-table"></table></div>
+    <h3>Ma trận quyền ghi theo endpoint</h3>
+    <p class="note">Nguồn: common/security.py (POLICY). Gateway và từng service cùng kiểm tra theo bảng này.</p>
+    <div class="wrap"><table id="policy-table"></table></div>
+    <h3>Danh bạ dịch vụ</h3>
+    <p class="note">Nguồn: GET /api/services. Lớp dịch vụ theo phân loại utility / entity / task.</p>
+    <div class="wrap"><table id="svc-table"></table></div>
+    <div data-write="">
+      <h3>Tạo tài khoản mới (chỉ ADMIN)</h3>
+      <div class="grid">
+        <label>Tên đăng nhập<input id="u-name" placeholder="nguyenvan"></label>
+        <label>Mật khẩu (tối thiểu 6 ký tự)<input id="u-pass" type="password"></label>
+        <label>Vai trò<select id="u-role"></select></label>
+        <button class="primary" onclick="addUser()">Tạo tài khoản</button>
+      </div>
+      <div id="msg-user" class="msg"></div>
+    </div>
+  </section>
+</main>
+
+<div class="ports">
+  API qua gateway: <a href="/api/docs" target="_blank">/api/docs</a> (mục lục) ·
+  Swagger từng service: <a href="http://127.0.0.1:9101/docs" target="_blank">Catalog</a>,
+  <a href="http://127.0.0.1:9102/docs" target="_blank">Inventory</a>,
+  <a href="http://127.0.0.1:9103/docs" target="_blank">Purchasing</a>,
+  <a href="http://127.0.0.1:9105/docs" target="_blank">Sales</a>,
+  <a href="http://127.0.0.1:9106/docs" target="_blank">Reporting</a>
+</div>
+
+<script>
+const API = "/api";
+let items = [], warehouses = [], suppliers = [], customers = [], poDraft = [], soDraft = [], roles = [];
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Number(n ?? 0).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+const money = n => Number(n ?? 0).toLocaleString("vi-VN") + " đ";
+const v = id => document.getElementById(id).value.trim();
+const safe = (p, fallback = "") => p.catch(e => fallback === "" ? "" : fallback);
+
+function token() { try { return localStorage.getItem("khovt_token"); } catch { return null; } }
+
+// Vai trò đọc từ token chỉ để ẩn/hiện nút cho dễ dùng; máy chủ vẫn kiểm tra lại từng yêu cầu.
+function claims() {
+  const t = token();
+  if (!t) return {};
+  try {
+    const part = t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(part + "=".repeat((4 - part.length % 4) % 4)));
+  } catch { return {}; }
+}
+// ADMIN là vai trò tổng: luôn được phép, nên không ghi trong các danh sách vai trò
+function canWrite(list) { const r = claims().role; return r === "ADMIN" || list.split(",").includes(r); }
+
+function applyRoleVisibility() {
+  document.querySelectorAll("nav button").forEach(btn => {
+    const allowed = btn.dataset.roles;
+    btn.hidden = !(allowed === "*" || canWrite(allowed));
+  });
+  document.querySelectorAll("[data-write]").forEach(el => {
+    const show = canWrite(el.dataset.write);
+    el.style.display = show ? "" : "none";
+  });
+}
+
+// Tên ô cho thông báo lỗi kiểm dữ liệu (FastAPI trả loc là tên trường tiếng Anh)
+const FIELD_LABEL = {
+  name: "Tên", unit: "Đơn vị", code: "Mã", qty: "Số lượng", unit_price: "Đơn giá", min_stock: "Tồn tối thiểu",
+  barcode: "Mã vạch", category: "Nhóm", lot_no: "Số lô", bin: "Vị trí kệ", expiry_date: "Hạn dùng", warehouse_id: "Kho",
+  item_id: "Vật tư", supplier_id: "Nhà cung cấp", customer_id: "Khách hàng", phone: "Điện thoại", address: "Địa chỉ",
+  received_by: "Người nhận", receiver_name: "Người nhận", receiver_phone: "Điện thoại người nhận", delivery_address: "Địa chỉ giao",
+  reject_reason: "Lý do", qty_rejected: "Số không đạt", username: "Tên đăng nhập", password: "Mật khẩu", reason: "Lý do",
+  lines: "Dòng hàng", note: "Ghi chú", location: "Địa chỉ kho", delivered_by: "Người giao",
+};
+
+function viError(x) {
+  const field = [...(x.loc || [])].reverse().find(k => typeof k === "string" && k !== "body");
+  const label = FIELD_LABEL[field] || "";
+  const c = x.ctx || {};
+  const plain = String(x.msg || "").replace(/^Value error, /, "");
+  const m = {
+    string_too_short: "không được để trống", missing: "bắt buộc nhập",
+    string_too_long: `quá dài (tối đa ${c.max_length} ký tự)`,
+    greater_than: `phải lớn hơn ${c.gt}`, greater_than_equal: c.ge === 0 ? "không được âm" : `phải từ ${c.ge} trở lên`,
+    float_parsing: "phải là số", int_parsing: "phải là số", float_type: "phải là số", int_type: "phải chọn",
+    date_parsing: "ngày không hợp lệ", date_from_datetime_parsing: "ngày không hợp lệ", too_short: "cần ít nhất một dòng",
+  }[x.type] ?? plain;
+  return x.type === "value_error" || !label ? m : `${label}: ${m}`;
+}
+
+// Khóa chống ghi trùng cho mỗi lần nhập, xuất: bấm hai lần hay gửi lại khi mạng chập chờn vẫn chỉ ghi một lần
+const newKey = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const busy = {};
+async function once(name, btnId, fn) {
+  if (busy[name]) return;
+  busy[name] = true;
+  const btn = btnId && document.getElementById(btnId);
+  if (btn) btn.disabled = true;
+  try { return await fn(); } finally { busy[name] = false; if (btn) btn.disabled = false; }
+}
+
+async function api(method, path, body, extraHeaders) {
+  const headers = { ...(body ? { "Content-Type": "application/json" } : {}), ...(extraHeaders || {}) };
+  if (token()) headers.Authorization = "Bearer " + token();
+  const res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && !path.startsWith("/auth/")) showLogin();
+  if (!res.ok) {
+    const d = data.detail;
+    // 422 của FastAPI trả danh sách lỗi; chỉ giữ câu thông báo cho người dùng
+    const msg = typeof d === "string" ? d
+      : Array.isArray(d) ? d.map(viError).join("; ")
+      : JSON.stringify(d);
+    throw new Error(msg || `Lỗi ${res.status}`);
+  }
+  return data;
+}
+
+function showLogin() { document.getElementById("login").style.display = "flex"; }
+
+function showWho() {
+  let who = "";
+  try { who = localStorage.getItem("khovt_user") || ""; } catch {}
+  document.getElementById("who").textContent = who;
+}
+
+async function doLogin(e) {
+  e.preventDefault();
+  try {
+    const res = await fetch(API + "/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: v("l-user"), password: v("l-pass") }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    try {
+      localStorage.setItem("khovt_token", data.access_token);
+      localStorage.setItem("khovt_user", `${data.username} · ${data.role}`);
+    } catch {}
+    document.getElementById("l-msg").textContent = "";
+    document.getElementById("login").style.display = "none";
+    showWho();
+    loadAll();
+  } catch (err) { document.getElementById("l-msg").textContent = err.message; }
+}
+
+function logout() {
+  try { localStorage.removeItem("khovt_token"); localStorage.removeItem("khovt_user"); } catch {}
+  showWho();
+  showLogin();
+}
+
+function say(id, text, ok) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = "msg " + (ok ? "ok" : "err");
+  clearTimeout(el._t);  // lỗi để lâu hơn cho người xem kịp đọc
+  el._t = setTimeout(() => { el.className = "msg"; }, ok ? 6000 : 10000);
+}
+
+// Dựng lại danh sách chọn nhưng giữ lựa chọn cũ, để lần nhập sau không nhảy sang món khác
+function fillSelect(id, html) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const prev = el.value;
+  el.innerHTML = html;
+  if ([...el.options].some(o => o.value === prev)) el.value = prev;
+}
+
+function options(list, labelFn, valueKey = "id") {
+  return list.map(x => `<option value="${esc(x[valueKey])}">${esc(labelFn(x))}</option>`).join("");
+}
+
+const ROLE_LABEL = { ADMIN: "Quản trị viên", QUAN_LY: "Quản lý", THU_KHO: "Thủ kho", MUA_HANG: "Mua hàng", BAN_HANG: "Bán hàng", KE_TOAN: "Kế toán" };
+
+// ---------- Tabs ----------
+document.querySelectorAll("nav button").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("active", s.id === "tab-" + btn.dataset.tab));
+  loadAll();
+});
+
+// ---------- Tải dữ liệu ----------
+async function loadHealth() {
+  try {
+    const h = await api("GET", "/health");
+    document.getElementById("health").innerHTML = Object.entries(h).map(([k, val]) =>
+      `<span>${esc(k)}: <b style="color:${val === "UP" ? "#4ade80" : "#f87171"}">${esc(val)}</b></span>`).join("");
+  } catch { document.getElementById("health").textContent = "Không kết nối gateway"; }
+}
+
+async function loadItems() {
+  items = await api("GET", "/catalog/items");
+  document.getElementById("items-table").innerHTML = items.length ? `
+    <tr><th>Mã</th><th>Tên</th><th>Đơn vị</th><th>Nhóm</th><th>Mã vạch</th><th>Lô, HD</th><th class="num">Tồn tối thiểu</th><th class="num">Giá nhập tham chiếu</th><th class="num">Thuế GTGT</th><th></th></tr>
+    ${items.map(i => `<tr>
+      <td>${esc(i.code)}</td><td>${esc(i.name)}</td><td>${esc(i.unit)}</td><td>${esc(i.category)}</td><td>${esc(i.barcode ?? "")}</td><td>${i.track_lot ? "Có" : ""}</td>
+      <td class="num">${fmt(i.min_stock)}</td><td class="num">${money(i.unit_price)}</td>
+      <td class="num" title="${i.vat_reducible ? "Được giảm theo NQ 204/2025" : "Không được giảm (Phụ lục I NĐ 174/2025)"}">${i.vat_rate_now}%${i.vat_rate_now !== i.vat_rate ? ` <span class="note">(gốc ${i.vat_rate}%)</span>` : ""}</td>
+      <td>${canWrite("THU_KHO") ? `<button class="small" onclick="editItem(${i.id})">Sửa</button> <button class="small danger" onclick="deactivateItem(${i.id})">Ngừng dùng</button>` : ""}</td></tr>`).join("")}`
+    : `<tr><td class="empty">Chưa có vật tư. Chạy scripts/seed.py để nạp dữ liệu demo.</td></tr>`;
+  const itemOpts = options(items, i => `${i.code} - ${i.name}`);
+  ["in-item", "out-item", "po-item", "so-item"].forEach(id => fillSelect(id, itemOpts));
+}
+
+async function loadWarehouses() {
+  warehouses = await api("GET", "/inventory/warehouses");
+  document.getElementById("wh-table").innerHTML = warehouses.length ? `
+    <tr><th>Mã</th><th>Tên</th><th>Địa chỉ</th></tr>
+    ${warehouses.map(w => `<tr><td>${esc(w.code)}</td><td>${esc(w.name)}</td><td>${esc(w.location)}</td></tr>`).join("")}`
+    : `<tr><td class="empty">Chưa có kho.</td></tr>`;
+  const whOpts = options(warehouses, w => `${w.code} - ${w.name}`);
+  ["in-wh", "out-wh", "po-wh", "so-wh"].forEach(id => fillSelect(id, whOpts));
+}
+
+async function loadStock() {
+  const stock = await api("GET", "/inventory/stock");
+  const whName = Object.fromEntries(warehouses.map(w => [w.id, w.code]));
+  const itemName = Object.fromEntries(items.map(i => [i.id, i]));
+  document.getElementById("stock-table").innerHTML = stock.length ? `
+    <tr><th>Kho</th><th>Mã vật tư</th><th>Tên vật tư</th><th class="num">Số lượng</th><th>ĐVT</th></tr>
+    ${stock.map(s => {
+      const it = itemName[s.item_id] || {};
+      return `<tr><td>${esc(whName[s.warehouse_id] ?? s.warehouse_id)}</td><td>${esc(it.code)}</td><td>${esc(it.name)}</td>
+        <td class="num">${fmt(s.qty)}</td><td>${esc(it.unit)}</td></tr>`;
+    }).join("")}`
+    : `<tr><td class="empty">Chưa có tồn kho. Hãy nhập kho hoặc chạy seed.</td></tr>`;
+  const lots = await api("GET", "/inventory/stock/lots");
+  const label = { CON_HAN: "Còn hạn", SAP_HET_HAN: "Sắp hết hạn", HET_HAN: "Hết hạn" };
+  document.getElementById("lots-table").innerHTML = lots.length ? `
+    <tr><th>Kho</th><th>Vật tư</th><th>Số lô</th><th>Hạn dùng</th><th>Vị trí kệ</th><th>Nhà cung cấp</th><th>Ngày nhập</th><th class="num">Số lượng</th><th>Trạng thái</th></tr>
+    ${lots.map(l => `<tr><td>${esc(whName[l.warehouse_id] ?? l.warehouse_id)}</td><td>${esc(itemName[l.item_id]?.code ?? l.item_id)}</td>
+      <td>${esc(l.lot_no || "-")}</td><td>${esc(l.expiry_date || "-")}${l.days_left != null ? ` <span class="note">(${l.days_left} ngày)</span>` : ""}</td>
+      <td>${esc(l.bin || "-")}</td><td>${esc(l.supplier_code || "-")}</td><td>${esc(l.received_date || "-")}</td><td class="num">${fmt(l.qty)}</td>
+      <td><span class="tag ${l.status === "CON_HAN" ? "RECEIVED" : "CANCELLED"}">${label[l.status]}</span></td></tr>`).join("")}`
+    : `<tr><td class="empty">Chưa có tồn.</td></tr>`;
+}
+
+async function loadMovements() {
+  const mv = await api("GET", "/inventory/movements?limit=30");
+  const whName = Object.fromEntries(warehouses.map(w => [w.id, w.code]));
+  const itemName = Object.fromEntries(items.map(i => [i.id, i]));
+  document.getElementById("mv-table").innerHTML = mv.length ? `
+    <tr><th>Thời gian</th><th>Kho</th><th>Vật tư</th><th>Loại</th><th class="num">SL</th><th>Số phiếu / chứng từ</th><th>Lô, kệ</th><th>Ghi chú</th></tr>
+    ${mv.map(m => `<tr><td>${esc(m.created_at)}</td><td>${esc(whName[m.warehouse_id])}</td>
+      <td>${esc(itemName[m.item_id]?.code ?? m.item_id)}</td><td><span class="tag ${m.direction}">${m.direction === "IN" ? "Nhập" : "Xuất"}</span></td>
+      <td class="num">${fmt(m.qty)}</td><td>${esc([m.doc_no, m.reference].filter(Boolean).join(" · "))}</td>
+      <td>${(m.lots || []).filter(l => l.lot_no || l.bin).map(l => esc(`${l.lot_no || "-"}${l.bin ? " @" + l.bin : ""}: ${fmt(l.qty)}`)).join("<br>")}</td>
+      <td>${esc(m.note)}</td></tr>`).join("")}`
+    : `<tr><td class="empty">Chưa có giao dịch.</td></tr>`;
+}
+
+async function loadLow() {
+  const low = await api("GET", "/inventory/stock/low");
+  document.getElementById("low-table").innerHTML = low.length ? `
+    <tr><th>Mã</th><th>Tên</th><th class="num">Tồn hiện tại</th><th class="num">Tồn tối thiểu</th><th class="num">Thiếu</th></tr>
+    ${low.map(l => `<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td class="num low">${fmt(l.total_qty)} ${esc(l.unit)}</td>
+      <td class="num">${fmt(l.min_stock)}</td><td class="num low">${fmt(l.shortage)}</td></tr>`).join("")}`
+    : `<tr><td class="empty">Không có vật tư nào dưới mức tối thiểu.</td></tr>`;
+  return low;
+}
+
+async function loadSuppliers() {
+  suppliers = await api("GET", "/purchasing/suppliers");
+  document.getElementById("sup-table").innerHTML = suppliers.length ? `
+    <tr><th>Mã</th><th>Tên</th><th>Điện thoại</th><th>Địa chỉ</th></tr>
+    ${suppliers.map(s => `<tr><td>${esc(s.code)}</td><td>${esc(s.name)}</td><td>${esc(s.phone)}</td><td>${esc(s.address)}</td></tr>`).join("")}`
+    : `<tr><td class="empty">Chưa có nhà cung cấp.</td></tr>`;
+  fillSelect("po-sup", options(suppliers, s => `${s.code} - ${s.name}`));
+  const anySup = `<option value="">Không chỉ định</option>` + options(suppliers, s => `${s.code} - ${s.name}`, "code");
+  ["in-sup", "out-sup", "so-sup"].forEach(id => fillSelect(id, anySup));
+}
+
+function renderPoDraft() {
+  const itemName = Object.fromEntries(items.map(i => [i.id, i]));
+  document.getElementById("po-draft").innerHTML = poDraft.length ? `
+    <tr><th>Vật tư</th><th class="num">SL</th><th class="num">Đơn giá</th><th></th></tr>
+    ${poDraft.map((l, idx) => `<tr><td>${l.new_item ? `${esc(l.new_item.name)} (${esc(l.new_item.unit)}) <span class="tag PENDING_APPROVAL">mã tự sinh</span>` : `${esc(itemName[l.item_id]?.code)} - ${esc(itemName[l.item_id]?.name)}`}</td>
+      <td class="num">${fmt(l.qty)}</td><td class="num">${l.unit_price == null ? "theo catalog" : money(l.unit_price)}</td>
+      <td><button class="small danger" onclick="poDraft.splice(${idx},1);renderPoDraft()">Bỏ</button></td></tr>`).join("")}`
+    : `<tr><td class="empty">Chưa có dòng nào.</td></tr>`;
+}
+
+async function loadPo() {
+  const orders = await api("GET", "/purchasing/orders");
+  const supName = Object.fromEntries(suppliers.map(s => [s.id, s.name]));
+  const whName = Object.fromEntries(warehouses.map(w => [w.id, w.code]));
+  const itemName = Object.fromEntries(items.map(i => [i.id, i]));
+  const canBuy = canWrite("MUA_HANG"), canApprove = canWrite("QUAN_LY"), canReceive = canWrite("THU_KHO");
+  document.getElementById("po-table").innerHTML = orders.length ? `
+    <tr><th>Mã đơn</th><th>NCC</th><th>Kho</th><th>Dòng hàng (nhận/đặt)</th><th class="num">Tổng tiền</th><th>Trạng thái</th><th>Thao tác</th></tr>
+    ${orders.map(o => {
+      const lines = o.lines.map(l => `${esc(itemName[l.item_id]?.code)}: ${fmt(l.qty_received)}/${fmt(l.qty_ordered)}`).join("<br>");
+      const a = [];
+      if (canBuy && o.status === "DRAFT") a.push(`<button class="small" onclick="act(${o.id},'confirm')">Xác nhận</button>`);
+      if (canApprove && o.status === "PENDING_APPROVAL") {
+        a.push(`<button class="small" onclick="act(${o.id},'approve')">Duyệt</button>`);
+        a.push(`<button class="small danger" onclick="rejectPo(${o.id})">Từ chối</button>`);
+      }
+      if (canReceive && o.status === "ORDERED") a.push(`<button class="small" onclick="openReceive(${o.id})">Kiểm nghiệm, nhận hàng</button>`);
+      if (o.lines.some(l => l.qty_received > 0) || o.status === "RECEIVED") a.push(`<button class="small" onclick="showDocs(${o.id})">Chứng từ</button>`);
+      if (canBuy && (o.status === "DRAFT" || o.status === "PENDING_APPROVAL" || (o.status === "ORDERED" && o.lines.every(l => l.qty_received === 0))))
+        a.push(`<button class="small danger" onclick="act(${o.id},'cancel')">Hủy</button>`);
+      const note = o.status === "PENDING_APPROVAL" ? `<div class="note">Vượt hạn mức, chờ QUAN_LY</div>` : "";
+      return `<tr><td>${esc(o.code)}<div class="note">${esc(o.created_by)}</div></td><td>${esc(supName[o.supplier_id])}</td><td>${esc(whName[o.warehouse_id])}</td>
+        <td>${lines}</td><td class="num">${money(o.total)}${note}</td>
+        <td><span class="tag ${o.status}">${esc(o.status)}</span></td><td>${a.join(" ")}</td></tr>`;
+    }).join("")}`
+    : `<tr><td class="empty">Chưa có đơn mua.</td></tr>`;
+}
+
+async function loadCustomers() {
+  customers = await api("GET", "/sales/customers");
+  document.getElementById("cus-table").innerHTML = customers.length ? `
+    <tr><th>Mã</th><th>Tên</th><th>Điện thoại</th><th>Địa chỉ</th></tr>
+    ${customers.map(c => `<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.address)}</td></tr>`).join("")}`
+    : `<tr><td class="empty">Chưa có khách hàng.</td></tr>`;
+  fillSelect("so-cus", options(customers, c => `${c.code} - ${c.name}`));
+}
+
+// Nguồn hàng khách chỉ định cho một dòng (đơn nháp dùng supplier_code..., đơn đã lưu dùng req_...)
+function srcText(l) {
+  const sup = l.supplier_code ?? l.req_supplier_code, d = l.received_date ?? l.req_received_date, lot = l.lot_no ?? l.req_lot_no;
+  const parts = [sup && "NCC " + sup, d && "lô nhập " + d, lot && "lô " + lot].filter(Boolean);
+  return parts.length ? `<div class="note">Khách chỉ định: ${esc(parts.join(", "))}</div>` : "";
+}
+
+function renderSoDraft() {
+  const itemName = Object.fromEntries(items.map(i => [i.id, i]));
+  document.getElementById("so-draft").innerHTML = soDraft.length ? `
+    <tr><th>Vật tư</th><th class="num">SL</th><th class="num">Giá bán</th><th></th></tr>
+    ${soDraft.map((l, idx) => `<tr><td>${esc(itemName[l.item_id]?.code)} - ${esc(itemName[l.item_id]?.name)}${srcText(l)}</td>
+      <td class="num">${fmt(l.qty)}</td><td class="num">${l.unit_price == null ? "mặc định" : money(l.unit_price)}</td>
+      <td><button class="small danger" onclick="soDraft.splice(${idx},1);renderSoDraft()">Bỏ</button></td></tr>`).join("")}`
+    : `<tr><td class="empty">Chưa có dòng nào.</td></tr>`;
+}
+
+let vehicles = [];
+const SHIP_METHOD = { SELF: "Tự giao", SIM: "Hãng vận chuyển (mô phỏng)", PICKUP: "Khách tự lấy" };
+
+async function loadSo() {
+  const orders = await api("GET", "/sales/orders");
+  const shipments = Object.fromEntries((await api("GET", "/shipping/shipments").catch(() => [])).map(x => [x.tracking_no, x]));
+  if (canWrite("THU_KHO")) vehicles = await api("GET", "/shipping/vehicles").catch(() => []);
+  const cusName = Object.fromEntries(customers.map(c => [c.id, c.name]));
+  const whName = Object.fromEntries(warehouses.map(w => [w.id, w.code]));
+  const itemName = Object.fromEntries(items.map(i => [i.id, i]));
+  const canSell = canWrite("BAN_HANG"), canShip = canWrite("THU_KHO");
+  document.getElementById("so-table").innerHTML = orders.length ? `
+    <tr><th>Mã đơn</th><th>Khách</th><th>Kho</th><th>Dòng hàng (giao/đặt)</th><th class="num">Tiền hàng (chưa thuế)</th><th class="num">Thuế GTGT</th><th class="num">Thanh toán</th><th class="num">Lợi nhuận gộp</th><th>Trạng thái</th><th>Thao tác</th></tr>
+    ${orders.map(o => {
+      const lines = o.lines.map(l => `${esc(itemName[l.item_id]?.code)}: ${fmt(l.qty_shipped)}/${fmt(l.qty_ordered)}${srcText(l)}`).join("<br>");
+      const a = [`<button class="small" onclick="printDoc('/sales/orders/${o.id}/print','msg-so')">In đơn hàng</button>`];
+      if (canSell && o.status === "DRAFT") a.push(`<button class="small" onclick="soAct(${o.id},'submit')">Gửi</button>`);
+      if (canShip && o.status === "SUBMITTED") {
+        a.push(`<button class="small" onclick="openPick(${o.id})">Soạn hàng</button>`);
+        if (o.pick_status === "PICKED") a.push(`<button class="small primary" onclick="openShip(${o.id})">Giao hàng</button>`);
+      }
+      if (o.status === "SHIPPED") {
+        a.push(`<button class="small" onclick="printDoc('/sales/orders/${o.id}/delivery-note/print','msg-so')">Phiếu giao hàng</button>`);
+        a.push(`<button class="small" onclick="printDoc('/sales/orders/${o.id}/invoice/print','msg-so')">Hóa đơn</button>`);
+        if (o.tracking_no) a.push(`<button class="small" onclick="openShipment('${esc(o.tracking_no)}')">Vận đơn</button>`);
+        else if (o.ship_method !== "PICKUP" && canShip) a.push(`<button class="small" onclick="openShip(${o.id}, true)">Tạo vận đơn</button>`);
+        if (!o.tracking_no && !o.delivered && !o.returned && (canShip || canSell)) a.push(`<button class="small" onclick="deliverOrder(${o.id})">Xác nhận đã giao</button>`);
+        if (canSell && !o.delivered && !o.returned) a.push(`<button class="small" onclick="showCode(${o.id})">Mã nhận hàng</button>`);
+        if (canSell && o.delivery_code_fails >= 5 && !o.delivered) a.push(`<button class="small danger" onclick="unlockCode(${o.id})">Mở khóa mã</button>`);
+        if (canShip && !o.tracking_no && !o.delivered && !o.returned) a.push(`<button class="small danger" onclick="returnOrder(${o.id})">Hoàn kho</button>`);
+      }
+      if (canSell && (o.status === "DRAFT" || o.status === "SUBMITTED")) a.push(`<button class="small danger" onclick="soAct(${o.id},'cancel')">Hủy</button>`);
+      const flag = (o.needs_reconciliation ? `<div class="low">Cần đối soát tay</div>` : "")
+        + (o.status === "SHIPPED" ? `<div class="note">${esc(o.delivery_no)} · ${esc(o.invoice_no)}<br>`
+          + `${esc(SHIP_METHOD[o.ship_method] || "")}${o.tracking_no ? ` · ${esc(o.tracking_no)}: ${esc(shipments[o.tracking_no]?.status_text || "")}` : ""}`
+          + `${o.shipment_error ? `<br><span class="low">Chưa tạo được vận đơn: ${esc(o.shipment_error)}</span>` : ""}`
+          + `<br>${o.returned ? `<span class="low">Đã hoàn kho ${esc(o.return_no)}</span>` : o.delivered ? `Đã giao: ${esc(o.received_by)}` : "Chưa giao xong"}</div>` : "")
+        + (o.status === "SUBMITTED" && o.picks.length ? `<div class="note">${esc(o.pick_no)}: đã quét ${fmt(o.picks.reduce((t, p) => t + p.picked_qty, 0))}/${fmt(o.picks.reduce((t, p) => t + p.qty, 0))}`
+          + `${o.pick_status === "PICKED" ? " · đủ hàng" : ""}</div>` : "");
+      return `<tr><td>${esc(o.code)}<div class="note">${esc(o.created_by)}</div></td><td>${esc(cusName[o.customer_id])}</td><td>${esc(whName[o.warehouse_id])}</td>
+        <td>${lines}</td><td class="num">${money(o.total)}</td><td class="num">${money(o.vat)}</td><td class="num"><b>${money(o.total_payable)}</b></td><td class="num">${money(o.gross_profit)}</td>
+        <td><span class="tag ${o.status}">${esc(o.status)}</span>${flag}</td><td>${a.join(" ")}</td></tr>`;
+    }).join("")}`
+    : `<tr><td class="empty">Chưa có đơn bán.</td></tr>`;
+}
+
+async function loadDashboard(low) {
+  const kpis = document.getElementById("kpis");
+  const pipelineTable = document.getElementById("pipeline-table");
+  if (canWrite("QUAN_LY,KE_TOAN")) {
+    const o = await api("GET", "/reporting/reports/overview");
+    kpis.innerHTML = [
+      ["Tổng giá trị tồn", money(o.stock_value)],
+      ["Doanh thu đã giao (chưa thuế)", money(o.revenue_shipped)],
+      ["Lợi nhuận gộp", money(o.gross_profit_shipped)],
+      ["Đơn mua chờ duyệt", fmt(o.pending_approval)],
+      ["Đơn bán cần đối soát", fmt(o.needs_reconciliation)],
+    ].map(([k, val]) => `<div class="kpi">${esc(k)}<b>${val}</b></div>`).join("");
+    const p = await api("GET", "/reporting/reports/pipeline");
+    pipelineTable.innerHTML = `
+      <tr><th>Việc</th><th>Đơn</th><th class="num">Giá trị</th></tr>
+      ${p.purchase_pending_approval.map(x => `<tr><td>Đơn mua chờ QUAN_LY duyệt</td><td>${esc(x.code)}</td><td class="num">${money(x.total)}</td></tr>`).join("")}
+      ${p.sales_waiting_ship.map(x => `<tr><td>Đơn bán chờ thủ kho giao</td><td>${esc(x.code)}</td><td class="num">${money(x.total)}</td></tr>`).join("")}
+      ${p.sales_needing_reconciliation.map(x => `<tr><td class="low">Đơn bán cần đối soát tay</td><td>${esc(x.code)}</td><td></td></tr>`).join("")}
+      ${(p.purchase_pending_approval.length + p.sales_waiting_ship.length + p.sales_needing_reconciliation.length) === 0 ? `<tr><td class="empty" colspan="3">Không có việc tồn đọng.</td></tr>` : ""}`;
+  } else {
+    kpis.innerHTML = `<div class="kpi">Vai trò ${esc(ROLE_LABEL[claims().role] || claims().role)}<b>Dùng các tab bên trên</b></div>`;
+    pipelineTable.innerHTML = "";
+  }
+}
+
+async function loadAnalysis() {
+  if (!canWrite("QUAN_LY,KE_TOAN")) return;
+  const days = v("an-days") || 30;
+  const [month, abc, margin, supplier, stockValue, turnover] = await Promise.all([
+    api("GET", "/reporting/reports/sales-by-month"),
+    api("GET", "/reporting/reports/abc"),
+    api("GET", "/reporting/reports/margin-by-customer"),
+    api("GET", "/reporting/reports/supplier-performance"),
+    api("GET", "/reporting/reports/stock-value"),
+    api("GET", `/reporting/reports/turnover?days=${encodeURIComponent(days)}`),
+  ]);
+  const empty = (n) => `<tr><td class="empty">${n}</td></tr>`;
+  document.getElementById("an-month").innerHTML = month.length ? `
+    <tr><th>Tháng</th><th class="num">Số đơn</th><th class="num">Doanh thu</th><th class="num">Giá vốn</th><th class="num">Lợi nhuận gộp</th><th class="num">Biên lợi nhuận</th></tr>
+    ${month.map(r => `<tr><td>${esc(r.month)}</td><td class="num">${r.orders}</td><td class="num">${money(r.revenue)}</td>
+      <td class="num">${money(r.cost)}</td><td class="num">${money(r.gross_profit)}</td><td class="num">${fmt(r.margin_pct)}%</td></tr>`).join("")}`
+    : empty("Chưa có đơn bán đã giao.");
+  document.getElementById("an-abc").innerHTML = abc.length ? `
+    <tr><th>Loại</th><th>Mã</th><th>Tên</th><th class="num">SL đã giao</th><th class="num">Doanh thu</th><th>Tỷ trọng</th><th class="num">Lũy kế</th></tr>
+    ${abc.map(r => `<tr><td><span class="tag">${esc(r.class)}</span></td><td>${esc(r.code)}</td><td>${esc(r.name)}</td>
+      <td class="num">${fmt(r.qty_shipped)}</td><td class="num">${money(r.revenue)}</td>
+      <td><div class="bar"><i style="width:${Math.min(100, r.share_pct)}%"></i></div> ${fmt(r.share_pct)}%</td>
+      <td class="num">${fmt(r.cumulative_pct)}%</td></tr>`).join("")}`
+    : empty("Chưa có dữ liệu bán hàng.");
+  document.getElementById("an-margin").innerHTML = margin.length ? `
+    <tr><th>Mã KH</th><th>Tên</th><th class="num">Số đơn</th><th class="num">Doanh thu</th><th class="num">Lợi nhuận gộp</th><th class="num">Biên</th></tr>
+    ${margin.map(r => `<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td class="num">${r.orders}</td>
+      <td class="num">${money(r.revenue)}</td><td class="num">${money(r.gross_profit)}</td><td class="num">${fmt(r.margin_pct)}%</td></tr>`).join("")}`
+    : empty("Chưa có dữ liệu.");
+  document.getElementById("an-supplier").innerHTML = supplier.length ? `
+    <tr><th>Mã NCC</th><th>Tên</th><th class="num">Số đơn đã duyệt</th><th class="num">Giá trị đơn</th><th class="num">Tỷ lệ nhận đủ</th><th class="num">Đơn nhận đủ</th><th class="num">Thời gian giao TB (ngày)</th></tr>
+    ${supplier.map(r => `<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td class="num">${r.orders}</td>
+      <td class="num">${money(r.order_value)}</td><td class="num">${fmt(r.fill_rate_pct)}%</td>
+      <td class="num">${r.fully_received_orders}</td><td class="num">${r.avg_lead_days ?? "-"}</td></tr>`).join("")}`
+    : empty("Chưa có đơn mua đã duyệt.");
+  document.getElementById("an-stockvalue").innerHTML = stockValue.rows.length ? `
+    <tr><th>Mã</th><th>Tên</th><th class="num">Số lượng</th><th class="num">Giá nhập</th><th class="num">Giá trị</th></tr>
+    ${stockValue.rows.map(r => `<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td class="num">${fmt(r.qty)}</td>
+      <td class="num">${money(r.unit_cost)}</td><td class="num">${money(r.value)}</td></tr>`).join("")}
+    <tr><th colspan="4">Tổng</th><th class="num">${money(stockValue.total_value)}</th></tr>`
+    : empty("Chưa có tồn kho.");
+  document.getElementById("an-turnover").innerHTML = turnover.rows.length ? `
+    <tr><th>Mã</th><th>Tên</th><th class="num">Đã xuất trong ${esc(turnover.period_days)} ngày</th><th class="num">Tồn hiện tại</th><th class="num">Vòng quay</th><th class="num">Số ngày tồn</th></tr>
+    ${turnover.rows.map(r => `<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td class="num">${fmt(r.issued_in_period)}</td>
+      <td class="num">${fmt(r.on_hand)}</td><td class="num">${r.turnover ?? "-"}</td><td class="num">${r.days_of_stock ?? "-"}</td></tr>`).join("")}`
+    : empty("Chưa có giao dịch xuất trong kỳ.");
+}
+
+async function loadRoles() {
+  roles = await api("GET", "/auth/roles");
+  document.getElementById("role-table").innerHTML = `
+    <tr><th>Mã vai trò</th><th>Tên</th><th>Mô tả</th></tr>
+    ${roles.filter(r => r.role !== "ADMIN").map(r => `<tr><td><span class="tag">${esc(r.role)}</span></td><td>${esc(ROLE_LABEL[r.role])}</td><td>${esc(r.description)}</td></tr>`).join("")}`;
+  fillSelect("u-role", options(roles, r => `${ROLE_LABEL[r.role]} (${r.role})`, "role"));
+  const policy = [
+    ["Danh mục vật tư: thêm, sửa, ngừng dùng", "THU_KHO"],
+    ["Kho: tạo kho, nhập/xuất", "THU_KHO"],
+    ["Nhà cung cấp, lập và xác nhận đơn mua, hủy đơn mua", "MUA_HANG"],
+    ["Duyệt hoặc từ chối đơn mua vượt hạn mức", "QUAN_LY"],
+    ["Nhận hàng theo đơn mua (nhập kho)", "THU_KHO"],
+    ["Khách hàng, lập và gửi đơn bán, hủy đơn bán", "BAN_HANG"],
+    ["Giao hàng theo đơn bán (xuất kho)", "THU_KHO"],
+    ["Xem báo cáo và phân tích", "QUAN_LY, KE_TOAN"],
+    ["Tạo tài khoản", "chỉ ADMIN"],
+  ];
+  document.getElementById("policy-table").innerHTML = `
+    <tr><th>Chức năng</th><th>Vai trò được phép</th></tr>
+    ${policy.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}`;
+}
+
+async function loadServices() {
+  const list = await api("GET", "/services");
+  document.getElementById("svc-table").innerHTML = `
+    <tr><th>Dịch vụ</th><th>Lớp</th><th>Phiên bản</th><th>Trạng thái</th><th>Dữ liệu sở hữu</th><th>Phụ thuộc</th><th>Năng lực</th></tr>
+    ${list.map(x => `<tr><td>${esc(x.name)}<div class="note">${esc(x.title)}</div></td><td><span class="tag">${esc(x.layer)}</span></td>
+      <td>${esc(x.version ?? "-")}</td><td>${esc(x.status)}</td><td>${esc(x.owns.join(", ") || "-")}</td>
+      <td>${esc(x.depends_on.join(", ") || "-")}</td><td>${esc(x.capabilities.join("; "))}</td></tr>`).join("")}`;
+}
+
+async function loadAll() {
+  if (!token()) { showLogin(); return; }
+  applyRoleVisibility();
+  try {
+    await loadItems();
+    await loadWarehouses();
+    await loadSuppliers();
+    await loadCustomers();
+    await Promise.all([
+      loadStock(), loadMovements(), loadLow(), loadPo(), loadSo(), loadRoles(), loadServices(),
+      loadDashboard(), loadAnalysis(),
+    ].map(p => p.catch(e => console.warn(e.message))));
+    renderPoDraft();
+    renderSoDraft();
+    if (canWrite("THU_KHO")) { moveInfo("in"); moveInfo("out"); }
+  } catch (e) { console.error(e); }
+  loadHealth();
+}
+
+// ---------- Thao tác ----------
+// Sửa vật tư: nạp vào form, mã khóa lại (mã không đổi được), bấm Lưu thay đổi để gửi PUT
+let editingItem = null;
+function editItem(id) {
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  editingItem = it;
+  const set = (fid, val) => document.getElementById(fid).value = val ?? "";
+  set("i-code", it.code); set("i-name", it.name); set("i-unit", it.unit); set("i-cat", it.category);
+  set("i-min", it.min_stock); set("i-price", it.unit_price); set("i-barcode", it.barcode); set("i-lot", it.track_lot ? "1" : "0");
+  set("i-vat", String(it.vat_rate ?? 10)); set("i-vat-red", it.vat_reducible === false ? "0" : "1");
+  document.getElementById("i-code").disabled = true;
+  document.getElementById("btn-item").textContent = `Lưu thay đổi ${it.code}`;
+  document.getElementById("btn-item-cancel").hidden = false;
+  document.getElementById("i-name").focus();
+}
+function cancelEditItem() {
+  editingItem = null;
+  document.getElementById("i-code").disabled = false;
+  document.getElementById("btn-item").textContent = "Thêm vật tư";
+  document.getElementById("btn-item-cancel").hidden = true;
+  ["i-code", "i-name", "i-unit", "i-cat", "i-barcode"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("i-min").value = 0; document.getElementById("i-price").value = 0; document.getElementById("i-lot").value = "0";
+  document.getElementById("i-vat").value = "10"; document.getElementById("i-vat-red").value = "1";
+}
+
+function addItem() { return once("item", "btn-item", saveItem); }
+async function saveItem() {
+  const body = {
+    name: v("i-name"), unit: v("i-unit"), category: v("i-cat"),
+    min_stock: +v("i-min") || 0, unit_price: +v("i-price") || 0, barcode: v("i-barcode") || null,
+    track_lot: v("i-lot") === "1", vat_rate: +v("i-vat"), vat_reducible: v("i-vat-red") === "1",
+  };
+  if (!body.name || !body.unit) return say("msg-items", "Cần nhập tên và đơn vị", false);
+  if (+v("i-min") < 0 || +v("i-price") < 0) return say("msg-items", "Tồn tối thiểu và giá không được âm", false);
+  try {
+    if (editingItem) {
+      const saved = await api("PUT", `/catalog/items/${editingItem.id}`, { ...body, code: editingItem.code });
+      say("msg-items", `Đã lưu thay đổi ${saved.code}`, true);
+      cancelEditItem();
+      loadAll();
+      return;
+    }
+    const item = await api("POST", "/catalog/items", { ...body, code: v("i-code") || null });
+    say("msg-items", `Đã thêm vật tư, mã ${item.code}`, true);
+    ["i-code", "i-name", "i-unit", "i-cat", "i-barcode"].forEach(id => document.getElementById(id).value = "");
+    loadAll();
+  } catch (e) { say("msg-items", e.message, false); }
+}
+
+async function lookupItem() {
+  const value = v("lookup-code").trim();
+  if (!value) return;
+  try {
+    const i = await api("GET", "/catalog/items/lookup/" + encodeURIComponent(value));
+    const stock = await api("GET", "/inventory/stock?item_id=" + i.id);
+    const whCode = Object.fromEntries(warehouses.map(w => [w.id, w.code]));
+    const where = stock.length ? stock.map(s => `${whCode[s.warehouse_id] ?? s.warehouse_id}: ${fmt(s.qty)} ${i.unit}`).join(", ") : "chưa có tồn";
+    say("msg-lookup", `${i.code} - ${i.name}${i.active ? "" : " (đã ngừng dùng)"}. Tồn: ${where}`, true);
+  } catch (e) { say("msg-lookup", e.message, false); }
+}
+
+async function deactivateItem(id) {
+  if (!confirm("Ngừng sử dụng vật tư này? (Dữ liệu lịch sử vẫn được giữ)")) return;
+  try { await api("DELETE", `/catalog/items/${id}`); loadAll(); }
+  catch (e) { say("msg-items", e.message, false); }
+}
+
+async function addWarehouse() {
+  try {
+    await api("POST", "/inventory/warehouses", { code: v("w-code"), name: v("w-name"), location: v("w-loc") });
+    say("msg-stock", "Đã thêm kho", true);
+    ["w-code", "w-name", "w-loc"].forEach(id => document.getElementById(id).value = "");
+    loadAll();
+  } catch (e) { say("msg-stock", e.message, false); }
+}
+
+// ---------- Nhập / xuất kho ----------
+let inKey = newKey(), outKey = newKey();
+
+function toggleInMode() {
+  const isNew = v("in-mode") === "new";
+  document.querySelectorAll(".in-new").forEach(el => el.hidden = !isNew);
+  document.querySelectorAll(".in-old").forEach(el => el.hidden = isNew);
+  moveInfo("in");
+}
+
+// Dòng gợi ý dưới khung: món đang chọn có bắt buộc lô không, tồn hiện tại ở kho này theo từng lô (thứ tự FEFO)
+async function moveInfo(kind) {
+  const box = document.getElementById(`${kind}-info`);
+  if (!box) return;
+  if (kind === "in" && v("in-mode") === "new") {
+    box.textContent = v("in-lot") === "1" ? "Hàng theo dõi lô: bắt buộc ghi số lô và hạn dùng." : "";
+    return;
+  }
+  const item = items.find(i => String(i.id) === v(`${kind}-item`));
+  const wh = warehouses.find(w => String(w.id) === v(`${kind}-wh`));
+  if (!item || !wh) { box.textContent = ""; return; }
+  try {
+    const src = kind === "out" ? `${v("out-sup") ? "&supplier_code=" + encodeURIComponent(v("out-sup")) : ""}${v("out-rdate") ? "&received_date=" + v("out-rdate") : ""}` : "";
+    const lots = await api("GET", `/inventory/stock/lots?warehouse_id=${wh.id}&item_id=${item.id}${src}`);
+    const total = lots.reduce((s, l) => s + l.qty, 0);
+    const detail = lots.filter(l => l.lot_no || l.bin || l.expiry_date)
+      .map(l => `${l.lot_no || "không lô"}${l.expiry_date ? " hạn " + l.expiry_date : ""}${l.bin ? " kệ " + l.bin : ""}${l.supplier_code ? " NCC " + l.supplier_code : ""}${l.received_date ? " nhập " + l.received_date : ""}: ${fmt(l.qty)}`);
+    box.textContent = (kind === "in" && item.track_lot ? "Hàng theo dõi lô: bắt buộc ghi số lô và hạn dùng. " : "")
+      + `Tồn ${item.code} ở ${wh.code}${src ? " (khớp nguồn hàng đã chọn)" : ""}: ${fmt(total)} ${item.unit}`
+      + (detail.length ? ` · ${kind === "out" ? "FEFO lấy lần lượt: " : ""}${detail.join("; ")}` : "");
+  } catch (e) { box.textContent = ""; }
+}
+
+function clearFields(ids) { ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; }); }
+
+function moveIn() {
+  return once("in", "btn-in", async () => {
+    const qty = +v("in-qty"), isNew = v("in-mode") === "new";
+    if (!(qty > 0)) return say("msg-move", "Số lượng nhập phải lớn hơn 0", false);
+    try {
+      let item;
+      if (isNew) {
+        if (!v("in-name") || !v("in-unit")) return say("msg-move", "Hàng mới cần tên hàng và đơn vị", false);
+        if (v("in-lot") === "1" && (!v("in-lotno") || !v("in-exp"))) return say("msg-move", "Hàng theo dõi lô phải có số lô và hạn dùng", false);
+      } else {
+        item = items.find(i => String(i.id) === v("in-item"));
+        if (!item) return say("msg-move", "Chọn vật tư cần nhập", false);
+        if (item.track_lot && (!v("in-lotno") || !v("in-exp"))) return say("msg-move", `${item.code} theo dõi lô: phải có số lô và hạn dùng`, false);
+      }
+      let made = "";
+      if (isNew) {
+        const r = await api("POST", "/catalog/items/resolve", {
+          name: v("in-name"), unit: v("in-unit"), category: v("in-cat"), barcode: v("in-barcode") || null, track_lot: v("in-lot") === "1",
+        });
+        item = r.item;
+        made = `${r.created ? "Đã tạo mã" : "Dùng mã có sẵn"} ${item.code} cho ${item.name}. `;
+      }
+      const data = await api("POST", "/inventory/movements/receive", {
+        warehouse_id: +v("in-wh"), item_id: item.id, qty, reference: v("in-ref"), note: v("in-note"),
+        lot_no: v("in-lotno"), bin: v("in-bin"), expiry_date: v("in-exp") || null,
+        supplier_code: v("in-sup"), received_date: v("in-rdate") || null,
+      }, { "Idempotency-Key": inKey });
+      inKey = newKey();
+      say("msg-move", `${made}Nhập ${fmt(qty)} ${item.unit} ${item.code} thành công, tồn mới: ${fmt(data.new_qty)}`
+        + (data.replayed ? " (lệnh này đã ghi ở lần bấm trước, không ghi thêm)" : ""), true);
+      clearFields(["in-qty", "in-ref", "in-lotno", "in-exp", "in-bin", "in-note", "in-name", "in-unit", "in-cat", "in-barcode"]);
+      await loadAll();
+      if (isNew) {  // hàng vừa tạo mã: chuyển về "hàng có sẵn" và chọn sẵn nó cho lần nhập tiếp
+        document.getElementById("in-mode").value = "old";
+        toggleInMode();
+        document.getElementById("in-item").value = item.id;
+        moveInfo("in");
+      }
+    } catch (e) { say("msg-move", e.message, false); }
+  });
+}
+
+function moveOut() {
+  return once("out", "btn-out", async () => {
+    const qty = +v("out-qty");
+    if (!(qty > 0)) return say("msg-move", "Số lượng xuất phải lớn hơn 0", false);
+    const item = items.find(i => String(i.id) === v("out-item"));
+    if (!item) return say("msg-move", "Chọn vật tư cần xuất", false);
+    try {
+      const data = await api("POST", "/inventory/movements/issue", {
+        warehouse_id: +v("out-wh"), item_id: item.id, qty, reference: v("out-ref"), note: v("out-note"),
+        lot_no: v("out-lotno"), bin: v("out-bin"), supplier_code: v("out-sup"), received_date: v("out-rdate") || null,
+      }, { "Idempotency-Key": outKey });
+      outKey = newKey();
+      const picked = data.lots.map(l => `${l.lot_no ? "lô " + l.lot_no : "không lô"}${l.bin ? " kệ " + l.bin : ""}${l.supplier_code ? " NCC " + l.supplier_code : ""}${l.received_date ? " nhập " + l.received_date : ""} (${fmt(l.qty)})`).join(", ");
+      say("msg-move", `Xuất ${fmt(qty)} ${item.unit} ${item.code} thành công, tồn mới: ${fmt(data.new_qty)}. Lấy từ: ${picked}`
+        + (data.replayed ? " (lệnh này đã ghi ở lần bấm trước, không ghi thêm)" : ""), true);
+      clearFields(["out-qty", "out-ref", "out-lotno", "out-bin", "out-note"]);
+      loadAll();
+    } catch (e) { say("msg-move", e.message, false); }
+  });
+}
+
+async function addSupplier() {
+  try {
+    await api("POST", "/purchasing/suppliers", { code: v("s-code"), name: v("s-name"), phone: v("s-phone"), address: v("s-addr") });
+    say("msg-po", "Đã thêm nhà cung cấp", true);
+    ["s-code", "s-name", "s-phone", "s-addr"].forEach(id => document.getElementById(id).value = "");
+    loadAll();
+  } catch (e) { say("msg-po", e.message, false); }
+}
+
+function addPoLine() {
+  const price = document.getElementById("po-price").value;
+  poDraft.push({ item_id: +v("po-item"), qty: +v("po-qty"), unit_price: price === "" ? null : +price });
+  renderPoDraft();
+}
+
+// Hàng chưa có trong danh mục: chỉ gõ tên, đơn vị; mã do hệ thống cấp khi tạo đơn
+function addPoNewLine() {
+  const name = v("pn-name").trim(), unit = v("pn-unit").trim();
+  if (!name || !unit) return say("msg-po", "Hàng mới cần tên hàng và đơn vị", false);
+  const price = document.getElementById("po-price").value;
+  poDraft.push({
+    new_item: { name, unit, category: v("pn-cat").trim(), barcode: v("pn-barcode").trim() || null, track_lot: v("pn-lot") === "1" },
+    qty: +v("po-qty"), unit_price: price === "" ? null : +price,
+  });
+  ["pn-name", "pn-unit", "pn-cat", "pn-barcode"].forEach(id => document.getElementById(id).value = "");
+  renderPoDraft();
+}
+
+function createPo() { return once("po", null, _createPo); }
+async function _createPo() {
+  if (!poDraft.length) return say("msg-po", "Thêm ít nhất một dòng vật tư", false);
+  try {
+    const order = await api("POST", "/purchasing/orders", {
+      supplier_id: +v("po-sup"), warehouse_id: +v("po-wh"), note: v("po-note"),
+      lines: poDraft.map(l => l.new_item ? { new_item: l.new_item, qty: l.qty, unit_price: l.unit_price }
+                                         : { item_id: l.item_id, qty: l.qty, unit_price: l.unit_price }),
+    });
+    poDraft = [];
+    const made = (order.new_items || []).map(n => `${n.created ? "tạo mã" : "dùng mã có sẵn"} ${n.code} cho ${n.name}`);
+    say("msg-po", `Đã tạo đơn ${order.code}` + (made.length ? ". " + made.join("; ") : ""), true);
+    document.getElementById("po-note").value = "";
+    loadAll();
+  } catch (e) { say("msg-po", e.message, false); }
+}
+
+async function act(orderId, action) {
+  try { await api("POST", `/purchasing/orders/${orderId}/${action}`); loadAll(); }
+  catch (e) { say("msg-po", e.message, false); }
+}
+
+async function rejectPo(orderId) {
+  const reason = prompt("Lý do từ chối:") || "";
+  try { await api("POST", `/purchasing/orders/${orderId}/reject`, { reason }); loadAll(); }
+  catch (e) { say("msg-po", e.message, false); }
+}
+
+// Quy trình nhận hàng chuẩn: kiểm nghiệm từng dòng (đạt / không đạt / lý do / lô / hạn / kệ),
+// chỉ hàng đạt vào kho; hệ thống lập biên bản kiểm nghiệm KN-... và phiếu nhập kho PN-...
+async function openReceive(orderId) {
+  try {
+    const order = await api("GET", `/purchasing/orders/${orderId}`);
+    const itemName = Object.fromEntries(items.map(i => [i.id, i]));
+    const open = order.lines.filter(l => l.qty_received < l.qty_ordered);
+    const box = document.getElementById("po-receive");
+    box.style.display = "";
+    box.innerHTML = `<h3>Kiểm nghiệm và nhận hàng: ${esc(order.code)}</h3>
+      <p class="note">Ghi số đạt (được nhập kho) và số không đạt (trả nhà cung cấp, kèm lý do). Hàng theo dõi lô phải có số lô và hạn dùng.</p>
+      <div class="wrap"><table><tr><th>Vật tư</th><th class="num">Còn phải nhận</th><th>Đạt</th><th>Không đạt</th><th>Lý do</th><th>Số lô</th><th>Hạn dùng</th><th>Vị trí kệ</th></tr>
+      ${open.map(l => { const it = itemName[l.item_id] || {}; return `<tr data-line="${l.id}">
+        <td>${esc(it.code)} - ${esc(it.name)}${it.track_lot ? ' <span class="tag PENDING_APPROVAL">lô</span>' : ""}</td>
+        <td class="num">${fmt(l.qty_ordered - l.qty_received)}</td>
+        <td><input class="r-ok" type="number" min="0" step="any" value="${l.qty_ordered - l.qty_received}" style="width:80px"></td>
+        <td><input class="r-bad" type="number" min="0" step="any" value="0" style="width:70px"></td>
+        <td><input class="r-why" placeholder="Móp, sai quy cách..."></td>
+        <td><input class="r-lot" style="width:100px"></td><td><input class="r-exp" type="date"></td>
+        <td><input class="r-bin" placeholder="A-01-03" style="width:90px"></td></tr>`; }).join("")}</table></div>
+      <div class="grid"><label>Người giao hàng<input id="r-by"></label><label>Ý kiến ban kiểm nghiệm<input id="r-note"></label>
+        <button class="primary" onclick="submitReceive(${orderId})">Lập biên bản và nhập kho</button>
+        <button onclick="document.getElementById('po-receive').style.display='none'">Đóng</button></div>
+      <div id="msg-receive" class="msg"></div>`;
+  } catch (e) { say("msg-po", e.message, false); }
+}
+
+function submitReceive(orderId) { return once("receive", null, () => _submitReceive(orderId)); }
+async function _submitReceive(orderId) {
+  const lines = [...document.querySelectorAll("#po-receive tr[data-line]")].map(tr => {
+    const q = c => tr.querySelector(c).value.trim();
+    return { line_id: +tr.dataset.line, qty: +q(".r-ok") || 0, qty_rejected: +q(".r-bad") || 0,
+             reject_reason: q(".r-why"), lot_no: q(".r-lot"), expiry_date: q(".r-exp") || null, bin: q(".r-bin") };
+  }).filter(l => l.qty > 0 || l.qty_rejected > 0);
+  if (!lines.length) return say("msg-receive", "Chưa có dòng nào có số lượng", false);
+  try {
+    await api("POST", `/purchasing/orders/${orderId}/receive`, { lines, delivered_by: v("r-by"), note: v("r-note") });
+    await showDocs(orderId, "Đã lập biên bản kiểm nghiệm và nhập kho phần hàng đạt.");
+    loadAll();
+  } catch (e) { say("msg-receive", e.message, false); loadAll(); }
+}
+
+async function showDocs(orderId, okText) {
+  try {
+    const docs = await api("GET", `/purchasing/orders/${orderId}/inspections`);
+    const box = document.getElementById("po-receive");
+    box.style.display = "";
+    box.innerHTML = `<h3>Chứng từ nhận hàng</h3>${okText ? `<div class="msg ok" style="display:block">${esc(okText)}</div>` : ""}
+      <div class="wrap"><table><tr><th>Biên bản kiểm nghiệm</th><th>Phiếu nhập kho</th><th>Ngày</th><th>Người kiểm</th><th class="num">Đạt</th><th class="num">Không đạt</th><th>In</th></tr>
+      ${docs.map(d => `<tr><td>${esc(d.code)}</td><td>${esc(d.receipt_no || "-")}</td><td>${esc(d.inspected_at)}</td><td>${esc(d.inspected_by)}</td>
+        <td class="num">${fmt(d.lines.reduce((s, l) => s + l.qty_accepted, 0))}</td><td class="num">${fmt(d.lines.reduce((s, l) => s + l.qty_rejected, 0))}</td>
+        <td><button class="small" onclick="printDoc('/purchasing/inspections/${encodeURIComponent(d.code)}/print')">Biên bản 03-VT</button>
+        ${d.receipt_no ? `<button class="small" onclick="printDoc('/purchasing/receiving-notes/${encodeURIComponent(d.receipt_no)}/print')">Phiếu nhập 01-VT</button>` : ""}</td></tr>`).join("")
+        || `<tr><td class="empty" colspan="7">Đơn này chưa có lần nhận hàng nào có biên bản.</td></tr>`}</table></div>
+      <button onclick="document.getElementById('po-receive').style.display='none'">Đóng</button>`;
+  } catch (e) { say("msg-po", e.message, false); }
+}
+
+async function printDoc(path, msgId = "msg-po") {
+  // Trang in cần token nên không mở thẳng URL; tải HTML rồi mở trong cửa sổ mới để in
+  const res = await fetch(API + path, { headers: { Authorization: "Bearer " + token() } });
+  const html = await res.text();
+  if (!res.ok) return say(msgId, `Không tải được chứng từ (${res.status})`, false);
+  const w = window.open("", "_blank");
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+async function addCustomer() {
+  try {
+    await api("POST", "/sales/customers", { code: v("c-code"), name: v("c-name"), phone: v("c-phone"), address: v("c-addr") });
+    say("msg-customer", "Đã thêm khách hàng", true);
+    ["c-code", "c-name", "c-phone", "c-addr"].forEach(id => document.getElementById(id).value = "");
+    loadAll();
+  } catch (e) { say("msg-customer", e.message, false); }
+}
+
+function addSoLine() {
+  const price = document.getElementById("so-price").value;
+  soDraft.push({ item_id: +v("so-item"), qty: +v("so-qty"), unit_price: price === "" ? null : +price,
+                 supplier_code: v("so-sup"), received_date: v("so-rdate") || null, lot_no: v("so-lot") });
+  ["so-rdate", "so-lot"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("so-sup").value = "";
+  renderSoDraft();
+}
+
+function createSo() { return once("so", null, _createSo); }
+async function _createSo() {
+  if (!soDraft.length) return say("msg-so", "Thêm ít nhất một dòng vật tư", false);
+  try {
+    const order = await api("POST", "/sales/orders", {
+      customer_id: +v("so-cus"), warehouse_id: +v("so-wh"), note: v("so-note"),
+      lines: soDraft.map(l => ({ item_id: l.item_id, qty: l.qty, unit_price: l.unit_price,
+                                 supplier_code: l.supplier_code, received_date: l.received_date, lot_no: l.lot_no })),
+    });
+    soDraft = [];
+    say("msg-so", `Đã tạo đơn ${order.code}`, true);
+    document.getElementById("so-note").value = "";
+    loadAll();
+  } catch (e) { say("msg-so", e.message, false); }
+}
+
+// Giao hàng: nhập người nhận (điền sẵn theo khách), xuất kho theo FEFO, cấp phiếu PX và hóa đơn HD
+async function openShip(orderId, onlyShipment = false) {
+  try {
+    const order = await api("GET", `/sales/orders/${orderId}`);
+    const cus = customers.find(c => c.id === order.customer_id) || {};
+    const box = document.getElementById("so-ship");
+    box.style.display = "";
+    const vehOpts = vehicles.map(x => `<option value="${esc(x.code)}">${esc(x.code)} · ${esc(x.type_name)}${x.driver_name ? " · " + esc(x.driver_name) : ""}</option>`).join("");
+    box.innerHTML = `<h3>${onlyShipment ? "Tạo vận đơn" : "Giao hàng"}: ${esc(order.code)} · ${esc(cus.name || "")}</h3>
+      <div class="grid">
+        ${onlyShipment ? "" : `<label>Người nhận<input id="sh-name" value="${esc(cus.name || "")}"></label>
+        <label>Điện thoại<input id="sh-phone" value="${esc(cus.phone || "")}"></label>
+        <label>Địa chỉ giao<input id="sh-addr" value="${esc(cus.address || "")}"></label>
+        <label>Ghi chú giao hàng<input id="sh-note" placeholder="Giờ giao, lưu ý..."></label>`}
+        <label>Cách giao<select id="sh-method" onchange="document.querySelectorAll('.sh-self').forEach(e=>e.hidden=this.value!=='SELF');document.querySelectorAll('.sh-carrier').forEach(e=>e.hidden=this.value==='PICKUP')">
+          ${onlyShipment ? "" : `<option value="PICKUP">Khách tự lấy tại kho</option>`}
+          <option value="SELF">Tự giao bằng xe của mình</option><option value="SIM">Gửi hãng vận chuyển (mô phỏng)</option></select></label>
+        <label class="sh-self" ${onlyShipment ? "" : "hidden"}>Xe<select id="sh-vehicle">${vehOpts}</select></label>
+        <label class="sh-carrier" ${onlyShipment ? "" : "hidden"}>Thu hộ tiền hàng (COD)<select id="sh-cod"><option value="0">Không</option><option value="1">Có</option></select></label>
+        <label class="sh-carrier" ${onlyShipment ? "" : "hidden"}>Số kiện (mỗi kiện một nhãn QR)<input id="sh-pk" type="number" min="1" max="999" value="1"></label>
+        <button class="primary" id="btn-ship" onclick="${onlyShipment ? `makeShipment(${order.id})` : `shipOrder(${order.id})`}">${onlyShipment ? "Tạo vận đơn" : "Xuất kho và giao"}</button>
+        <button onclick="document.getElementById('so-ship').style.display='none'">Đóng</button>
+      </div>
+      <p class="note">Xe tự giao: loại xe theo trang Đội xe của Thuận Thành Phong; từng xe DEMO-... là dữ liệu mẫu. Hãng vận chuyển mô phỏng thay cho hãng thật (GHN, GHTK...) khi chưa có tài khoản sandbox.
+        Kho xuất đúng các lô, kệ đã quét lúc soạn hàng. Lô đã soạn không còn đủ thì các lệnh đã xuất được nhập lại, đơn giữ nguyên, bấm Soạn lại.
+        Xuất kho xong hệ thống cấp mã nhận hàng 6 số: bán hàng báo khách, người giao chỉ bấm Đã giao khi khách đọc đúng mã.</p>`;
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) { say("msg-so", e.message, false); }
+}
+
+function shipOrder(orderId) {
+  return once("ship", "btn-ship", async () => {
+    try {
+      const o = await api("POST", `/sales/orders/${orderId}/ship`, {
+        receiver_name: v("sh-name"), receiver_phone: v("sh-phone"), delivery_address: v("sh-addr"), note: v("sh-note"),
+        method: v("sh-method"), vehicle_code: v("sh-vehicle"), cod: v("sh-cod") === "1", packages: +v("sh-pk") || 1,
+      });
+      document.getElementById("so-ship").style.display = "none";
+      say("msg-so", `Đã xuất kho đơn ${o.code}: phiếu giao hàng ${o.delivery_no}, hóa đơn ${o.invoice_no}`
+        + (o.tracking_no ? `, vận đơn ${o.tracking_no}` : "") + (o.shipment_error ? `. Chưa tạo được vận đơn: ${o.shipment_error}` : "")
+        + ". Bấm Phiếu giao hàng hoặc Hóa đơn để in" + (o.tracking_no ? ", vào Vận đơn để in nhãn kiện và quét lên xe." : "."), !o.shipment_error);
+    } catch (e) { say("msg-so", e.message, false); }
+    loadAll();
+  });
+}
+
+function makeShipment(orderId) {
+  return once("ship", "btn-ship", async () => {
+    try {
+      const o = await api("POST", `/sales/orders/${orderId}/shipment`, { method: v("sh-method"), vehicle_code: v("sh-vehicle"), cod: v("sh-cod") === "1", packages: +v("sh-pk") || 1 });
+      document.getElementById("so-ship").style.display = "none";
+      say("msg-so", `Đã tạo vận đơn ${o.tracking_no} cho đơn ${o.code}`, true);
+    } catch (e) { say("msg-so", e.message, false); }
+    loadAll();
+  });
+}
+
+// Vận đơn: hành trình, các nút cập nhật (tự giao) hoặc mô phỏng phía hãng, link tra cứu cho khách
+async function openShipment(tracking) {
+  try {
+    const x = await api("GET", `/shipping/shipments/${tracking}`);
+    const box = document.getElementById("so-ship");
+    box.style.display = "";
+    const link = `${location.origin}/track.html?code=${encodeURIComponent(x.tracking_no)}`;
+    const acts = [];
+    const canShip = canWrite("THU_KHO"), canSell = canWrite("BAN_HANG");
+    if (x.method === "SELF" && (canShip || canSell)) {
+      const label = { OUT_FOR_DELIVERY: "Bắt đầu giao", DELIVERED: "Đã giao", FAILED: "Giao không thành công", RETURNED: "Hoàn về kho" };
+      x.next_allowed.forEach(st => acts.push(`<button class="small" onclick="shipStatus('${x.tracking_no}','${st}')">${label[st]}</button>`));
+    }
+    if (x.method === "SIM" && canShip && x.next_allowed.length) {
+      acts.push(`<button class="small" onclick="simulate('${x.tracking_no}','next')">Mô phỏng: ${esc(STATUS_VI[x.next_allowed[0]])}</button>`);
+      if (x.next_allowed.includes("FAILED")) acts.push(`<button class="small danger" onclick="simulate('${x.tracking_no}','fail')">Mô phỏng: giao thất bại</button>`);
+      if (x.next_allowed.includes("RETURNED")) acts.push(`<button class="small danger" onclick="simulate('${x.tracking_no}','return')">Mô phỏng: hoàn về kho</button>`);
+    }
+    if ((x.status === "DELIVERED" || x.status === "RETURNED") && !x.sales_synced) acts.push(`<button class="small" onclick="syncShipment('${x.tracking_no}')">Đồng bộ đơn bán</button>`);
+    const pk = x.package_list || [];
+    const scanBox = x.status === "CREATED" && canShip && pk.length ? `<div class="grid">
+        <label>Quét nhãn kiện ${x.method === "SELF" ? "lên xe" : "bàn giao hãng"}<input id="sl-label" placeholder="Quét QR trên nhãn" autocomplete="off"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();scanLabel('${x.tracking_no}')}"></label>
+        <button class="primary" id="btn-sl" onclick="scanLabel('${x.tracking_no}')">Quét</button></div>` : "";
+    box.innerHTML = `<h3>Vận đơn ${esc(x.tracking_no)} · ${esc(x.status_text)}</h3>
+      <div id="msg-ship" class="msg"></div>
+      <p>${esc(x.carrier)} · đơn bán ${esc(x.order_code)} · người nhận ${esc(x.receiver_name)} ${esc(x.receiver_phone)}
+        ${x.cod_amount ? ` · thu hộ ${money(x.cod_amount)}` : ""}${x.driver_name ? ` · tài xế ${esc(x.driver_name)}` : ""}</p>
+      <div class="wrap"><table><tr><th>Thời gian</th><th>Trạng thái</th><th>Nơi</th><th>Ghi chú</th><th>Người cập nhật</th></tr>
+        ${x.events.map(e => `<tr><td>${esc(e.at)}</td><td>${esc(e.status_text)}</td><td>${esc(e.place)}</td><td>${esc(e.note)}</td><td>${esc(e.actor)}</td></tr>`).join("")}</table></div>
+      ${pk.length ? `<p><b>Kiện hàng: đã quét ${x.loaded}/${pk.length}</b> ${pk.map(p => `<span class="tag ${p.loaded_at ? "SHIPPED" : ""}">${esc(p.label)}${p.loaded_at ? " ✓" : ""}</span>`).join(" ")}</p>` : ""}
+      ${scanBox}
+      <div class="grid">${acts.join(" ")}
+        ${pk.length ? `<button class="small" onclick="printDoc('/shipping/shipments/${x.tracking_no}/labels/print','msg-so')">In nhãn kiện</button>` : ""}
+        ${canShip || canSell ? `<button class="small" onclick="printDoc('/shipping/shipments/${x.tracking_no}/trip-sheet/print','msg-so')">${x.method === "SELF" ? "Phiếu giao cho xe" : "Phiếu bàn giao hãng"}</button>` : ""}
+        ${x.method === "SELF" && x.vehicle_code && (canShip || canSell) ? `<button class="small" onclick="printDoc('/shipping/vehicles/${encodeURIComponent(x.vehicle_code)}/trip-sheet/print','msg-so')">Bảng kê chuyến xe ${esc(x.vehicle_code)}</button>` : ""}
+        <button class="small" onclick="window.open('${link}','_blank')">Trang tra cứu cho khách</button>
+        <button onclick="document.getElementById('so-ship').style.display='none'">Đóng</button></div>
+      <p class="note">Link gửi khách tra cứu (không cần đăng nhập, tên và số điện thoại đã che bớt): ${esc(link)}</p>`;
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    document.getElementById("sl-label")?.focus();
+  } catch (e) { say("msg-so", e.message, false); }
+}
+const STATUS_VI = { PICKED_UP: "đã lấy hàng", IN_TRANSIT: "đang trung chuyển", OUT_FOR_DELIVERY: "đang giao", DELIVERED: "giao thành công", FAILED: "giao không thành công", RETURNED: "hoàn về kho" };
+
+function shipStatus(tracking, status) {
+  return once("shipstatus", null, async () => {
+    const body = { status };
+    if (status === "DELIVERED") {
+      const who = prompt("Họ tên người nhận hàng:"); if (who === null) return; body.received_by = who;
+      const code = prompt("Mã nhận hàng 6 số khách đọc:"); if (code === null) return; body.delivery_code = code;
+    }
+    if (status === "FAILED") { const why = prompt("Lý do giao không thành công:"); if (why === null) return; body.note = why; }
+    let err = "";
+    try { await api("POST", `/shipping/shipments/${tracking}/status`, body); } catch (e) { err = e.message; }
+    await loadAll(); await openShipment(tracking);
+    if (err) say("msg-ship", err, false);
+  });
+}
+function simulate(tracking, outcome) {
+  return once("simulate", null, async () => {
+    const body = { outcome };
+    if (outcome === "next") {
+      const x = await api("GET", `/shipping/shipments/${tracking}`);
+      if (x.next_allowed[0] === "DELIVERED") { const code = prompt("Bưu tá hỏi mã nhận hàng. Mã 6 số khách đọc:"); if (code === null) return; body.delivery_code = code; }
+    }
+    let err = "";
+    try { await api("POST", `/shipping/shipments/${tracking}/simulate`, body); } catch (e) { err = e.message; }
+    await loadAll(); await openShipment(tracking);
+    if (err) say("msg-ship", err, false);
+  });
+}
+async function syncShipment(tracking) {
+  let err = "";
+  try { await api("POST", `/shipping/shipments/${tracking}/sync`); } catch (e) { err = e.message; }
+  await loadAll(); await openShipment(tracking);
+  if (err) say("msg-ship", err, false);
+}
+
+function deliverOrder(orderId) {
+  return once("deliver", null, async () => {
+    const order = await api("GET", `/sales/orders/${orderId}`);
+    const who = prompt(`Xác nhận đã giao đơn ${order.code}. Họ tên người nhận hàng:`, order.receiver_name || "");
+    if (who === null) return;
+    const code = prompt("Mã nhận hàng 6 số khách đọc (in trên hóa đơn, bán hàng đã báo khách):");
+    if (code === null) return;
+    try {
+      const o = await api("POST", `/sales/orders/${orderId}/deliver`, { received_by: who, delivery_code: code });
+      say("msg-so", `Đã xác nhận giao đơn ${o.code} cho ${o.received_by} lúc ${o.delivered_at}`, true);
+    } catch (e) { say("msg-so", e.message, false); }
+    loadAll();
+  });
+}
+
+// Soạn hàng: lập phiếu soạn (kho chọn lô theo FEFO), đi lấy theo kệ, quét mã + số lô từng vị trí. Sai hàng, sai lô, lấy dư bị chặn.
+async function openPick(orderId, msg) {
+  try {
+    let order = await api("GET", `/sales/orders/${orderId}`);
+    const itemOf = Object.fromEntries(items.map(i => [i.id, i]));
+    const box = document.getElementById("so-ship");
+    box.style.display = "";
+    const picks = order.picks || [];
+    const picked = order.pick_status === "PICKED";
+    box.innerHTML = `<h3>Soạn hàng: ${esc(order.code)}${order.pick_no ? " · phiếu " + esc(order.pick_no) : ""}</h3>
+      <div id="msg-pick" class="msg"></div>
+      ${picks.length ? `<div class="wrap"><table><tr><th>Kệ</th><th>Vật tư</th><th>Lô phải lấy</th><th class="num">Cần lấy</th><th class="num">Đã quét</th><th></th></tr>
+        ${picks.map(p => `<tr><td><b>${esc(p.bin || "—")}</b></td><td>${esc(itemOf[p.item_id]?.code)} - ${esc(itemOf[p.item_id]?.name)}</td>
+          <td><b>${esc(p.lot_no || "(không lô)")}</b><div class="note">${esc([p.supplier_code && "NCC " + p.supplier_code, p.expiry_date && "HSD " + p.expiry_date].filter(Boolean).join(" · "))}</div></td>
+          <td class="num">${fmt(p.qty)}</td><td class="num">${fmt(p.picked_qty)}</td><td>${p.remaining <= 0 ? "✓" : ""}</td></tr>`).join("")}</table></div>` : `<p>Chưa có phiếu soạn. Bấm Lập phiếu soạn để kho chọn lô, kệ cần lấy.</p>`}
+      ${picks.length && !picked ? `<div class="grid">
+        <label>Mã vật tư hoặc mã vạch<input id="pk-code" autocomplete="off" placeholder="Quét mã trên hàng"></label>
+        <label>Số lô trên bao bì<input id="pk-lot" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();scanPick(${order.id})}"></label>
+        <label>Số lượng<input id="pk-qty" type="number" min="0" step="any" value="1" onkeydown="if(event.key==='Enter'){event.preventDefault();scanPick(${order.id})}"></label>
+        <button class="primary" id="btn-pk" onclick="scanPick(${order.id})">Quét</button></div>` : ""}
+      <div class="grid">
+        ${!picks.length ? `<button class="primary" id="btn-plan" onclick="planPick(${order.id})">Lập phiếu soạn</button>` : ""}
+        ${picks.length ? `<button class="small" onclick="printDoc('/sales/orders/${order.id}/pick-list/print','msg-so')">In phiếu soạn</button>
+          <button class="small danger" onclick="resetPick(${order.id})">Soạn lại từ đầu</button>` : ""}
+        ${picks.length && !picks.some(p => p.picked_qty > 0) ? `<button class="small" id="btn-plan" onclick="planPick(${order.id})">Lập lại phiếu soạn (theo tồn hiện tại)</button>` : ""}
+        ${picked ? `<button class="primary" onclick="openShip(${order.id})">Đủ hàng: Giao hàng</button>` : ""}
+        <button onclick="document.getElementById('so-ship').style.display='none'">Đóng</button></div>
+      <p class="note">Phiếu soạn xếp theo kệ. Lấy hàng xong quét mã vật tư, nhập số lô trên bao bì và số lượng.
+        Hàng không có trong đơn, sai lô, lấy dư đều bị chặn kèm chỉ dẫn lấy lô nào ở kệ nào. Chưa quét đủ thì không xuất kho được.</p>`;
+    if (msg) say("msg-pick", msg[0], msg[1]);
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    document.getElementById("pk-code")?.focus();
+  } catch (e) { say("msg-so", e.message, false); }
+}
+function planPick(orderId) {
+  return once("plan", "btn-plan", async () => {
+    let msg;
+    try { const o = await api("POST", `/sales/orders/${orderId}/pick`); msg = [`Đã lập phiếu soạn ${o.pick_no}: ${o.picks.length} vị trí lấy hàng`, true]; }
+    catch (e) { msg = [e.message, false]; }
+    await loadAll(); openPick(orderId, msg);
+  });
+}
+function scanPick(orderId) {
+  return once("pick", "btn-pk", async () => {
+    let msg;
+    try {
+      const o = await api("POST", `/sales/orders/${orderId}/pick/scan`, { code: v("pk-code"), lot_no: v("pk-lot"), qty: +v("pk-qty") || 1 });
+      msg = [o.pick_status === "PICKED" ? `Đã soạn đủ hàng cho ${o.code}. Bấm Giao hàng.` : `Đúng hàng, đúng lô: ${v("pk-code")} lô ${v("pk-lot") || "(không lô)"} × ${v("pk-qty")}`, true];
+    } catch (e) { msg = ["KHÔNG ĐÚNG: " + e.message, false]; }
+    await loadAll(); openPick(orderId, msg);
+  });
+}
+async function resetPick(orderId) {
+  if (!confirm("Xóa hết số đã quét để soạn lại từ đầu?")) return;
+  try { await api("POST", `/sales/orders/${orderId}/pick/reset`); } catch (e) { return say("msg-pick", e.message, false); }
+  await loadAll(); openPick(orderId, ["Đã xóa số đã quét, soạn lại từ đầu", true]);
+}
+function scanLabel(tracking) {
+  return once("label", "btn-sl", async () => {
+    const label = v("sl-label");
+    let ok = true, text;
+    try { const x = await api("POST", `/shipping/shipments/${tracking}/scan`, { label }); text = `Đã quét ${x.scanned}: ${x.loaded}/${x.package_list.length} kiện`; }
+    catch (e) { ok = false; text = e.message; }
+    await loadAll(); await openShipment(tracking);
+    say("msg-ship", text, ok);
+  });
+}
+async function showCode(orderId) {
+  try {
+    const c = await api("GET", `/sales/orders/${orderId}/delivery-code`);
+    alert(`Mã nhận hàng đơn ${c.order_code}: ${c.delivery_code}\n\nBáo riêng cho khách (gọi điện, tin nhắn). Khách chỉ đọc mã khi đã nhận đủ hàng. Không đưa mã cho tài xế, thủ kho.`);
+  } catch (e) { say("msg-so", e.message, false); }
+}
+async function unlockCode(orderId) {
+  if (!confirm("Đã gọi khách xác minh? Mở khóa để nhập lại mã nhận hàng.")) return;
+  try { await api("POST", `/sales/orders/${orderId}/delivery-code/unlock`); say("msg-so", "Đã mở khóa mã nhận hàng", true); }
+  catch (e) { say("msg-so", e.message, false); }
+  loadAll();
+}
+function returnOrder(orderId) {
+  return once("return", null, async () => {
+    const why = prompt("Hoàn kho (nhập lại đúng lô, kệ đã xuất). Lý do:", "Khách không nhận hàng");
+    if (why === null) return;
+    try { const o = await api("POST", `/sales/orders/${orderId}/return`, { reason: why }); say("msg-so", `Đã hoàn kho đơn ${o.code}, phiếu ${o.return_no}`, true); }
+    catch (e) { say("msg-so", e.message, false); }
+    loadAll();
+  });
+}
+
+async function soAct(orderId, action) {
+  try {
+    const result = await api("POST", `/sales/orders/${orderId}/${action}`);
+    let text = "Đã cập nhật đơn " + (result.code || "");
+    if (action === "submit" && result.stock_warnings?.length) text += `. Cảnh báo: ${result.stock_warnings.length} dòng đang thiếu tồn, thủ kho cần kiểm tra trước khi giao.`;
+    say("msg-so", text, true);
+    loadAll();
+  } catch (e) { say("msg-so", e.message, false); loadAll(); }
+}
+
+async function addUser() {
+  try {
+    await api("POST", "/auth/users", { username: v("u-name"), password: document.getElementById("u-pass").value, role: v("u-role") });
+    say("msg-user", "Đã tạo tài khoản", true);
+    ["u-name", "u-pass"].forEach(id => document.getElementById(id).value = "");
+  } catch (e) { say("msg-user", e.message, false); }
+}
+
+showWho();
+applyRoleVisibility();
+loadAll();
+setInterval(loadHealth, 15000);
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{
+ "orders": [
+  {
+   "key": "A",
+   "code": "PO-2026-00003",
+   "total": 9120000.0,
+   "status_after_confirm": "ORDERED",
+   "status_final": "ORDERED",
+   "codes": [
+    "XM-0001",
+    "KEO-0001",
+    "VUA-0001",
+    "SON-0001"
+   ],
+   "kn": "KN-2026-00001",
+   "pn": "PN-2026-00001",
+   "pn_total": 8944000.0
+  },
+  {
+   "key": "B",
+   "code": "PO-2026-00004",
+   "total": 15700000.0,
+   "status_after_confirm": "PENDING_APPROVAL",
+   "status_final": "ORDERED",
+   "codes": [
+    "DAY-0001",
+    "DAY-0002",
+    "CB-0001",
+    "ONG-0001",
+    "PKO-0001",
+    "OC-0001"
+   ],
+   "kn": "KN-2026-00002",
+   "pn": "PN-2026-00002",
+   "pn_total": 15605000.0
+  },
+  {
+   "key": "C",
+   "code": "PO-2026-00005",
+   "total": 9550000.0,
+   "status_after_confirm": "ORDERED",
+   "status_final": "RECEIVED",
+   "codes": [
+    "THEP-0001",
+    "CAT-0001",
+    "DA-0001"
+   ],
+   "kn": "KN-2026-00003",
+   "pn": "PN-2026-00003",
+   "pn_total": 9550000.0
+  }
+ ],
+ "lots": {
+  "DK-2026": "CON_HAN",
+  "L2612B": "CON_HAN",
+  "K2611": "CON_HAN",
+  "V2612": "SAP_HET_HAN",
+  "S2612": "CON_HAN"
+ }
+}

@@ -1,0 +1,20 @@
+stateDiagram-v2
+  [*] --> DRAFT: Lập đơn (MUA_HANG)
+  DRAFT --> ORDERED: Xác nhận [tổng ≤ hạn mức]
+  DRAFT --> PENDING_APPROVAL: Xác nhận [tổng > hạn mức]
+  DRAFT --> CANCELLED: Hủy
+  PENDING_APPROVAL --> ORDERED: QUAN_LY duyệt
+  PENDING_APPROVAL --> REJECTED: QUAN_LY từ chối
+  PENDING_APPROVAL --> CANCELLED: Hủy
+  ORDERED --> ORDERED: Nhận một phần<br/>[chưa đủ số đạt]
+  ORDERED --> RECEIVED: Nhận hàng<br/>[đủ số đạt mọi dòng]
+  ORDERED --> CANCELLED: Hủy<br/>[chưa nhận gì,<br/>không còn phiếu chờ]
+  RECEIVED --> [*]
+  REJECTED --> [*]
+  CANCELLED --> [*]
+  note left of ORDERED
+    Nhận một phần: đơn vẫn ORDERED.
+    Mỗi lần nhận có biên bản
+    kiểm nghiệm. Hàng không đạt
+    trả lại, dòng đơn vẫn mở.
+  end note

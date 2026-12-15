@@ -1,0 +1,59 @@
+flowchart TB
+  subgraph C["Lớp bên dùng dịch vụ"]
+    web["Giao diện web"]
+    py["Python client"]
+    trk["Trang tra cứu vận đơn<br/>cho khách, không đăng nhập"]
+  end
+  subgraph I["Lớp tích hợp"]
+    gw["API Gateway :9100 · một cửa vào<br/>kiểm JWT + POLICY · danh bạ /api/services"]
+  end
+  subgraph T["Dịch vụ tác vụ: điều phối quy trình"]
+    pur["purchasing :9103<br/>đơn mua · kiểm nghiệm · phiếu nhập"]
+    sal["sales :9105<br/>đơn bán · soạn hàng · Saga giao hàng<br/>hóa đơn · mã nhận hàng · hoàn kho"]
+    rep["reporting :9106<br/>báo cáo chỉ đọc · gọi cả 4 dịch vụ<br/>không có DB riêng"]
+  end
+  subgraph E["Dịch vụ thực thể và tiện ích"]
+    cat["catalog :9101<br/>vật tư · mã tự sinh · mã vạch"]
+    inv["inventory :9102<br/>kho · tồn · lô · phiếu kho"]
+    shp["shipping :9107<br/>vận đơn · xe · nhãn kiện"]
+    auth["auth :9104<br/>đăng nhập · JWT"]
+  end
+  subgraph D["Dữ liệu: mỗi dịch vụ có một DB riêng · gateway và reporting không có DB"]
+    pdb[("purchasing.db")]
+    sdb[("sales.db")]
+    catdb[("catalog.db")]
+    invdb[("inventory.db")]
+    shdb[("shipping.db")]
+    adb[("auth.db")]
+  end
+
+  web --> gw
+  py --> gw
+  trk -->|"GET /track/{mã} công khai"| gw
+  gw --> pur
+  gw --> sal
+  gw --> rep
+  gw --> cat
+  gw --> inv
+  gw --> shp
+  gw --> auth
+
+  pur -->|"kiểm vật tư · hàng mới: /items/resolve"| cat
+  pur -->|"nhập kho · Idempotency-Key"| inv
+  sal -->|"tra mã khi quét"| cat
+  sal -->|"lập phiếu soạn · xuất / bù trừ / hoàn kho · Idempotency-Key"| inv
+  sal -->|tạo vận đơn| shp
+  shp -.->|"báo đã giao, hoàn về kho, kiểm mã nhận hàng · token dịch vụ"| sal
+  inv -->|kiểm vật tư| cat
+
+  rep -.->|đọc| pur
+  rep -.->|đọc| sal
+  rep -.->|đọc| inv
+  rep -.->|đọc| cat
+
+  pur --- pdb
+  sal --- sdb
+  cat --- catdb
+  inv --- invdb
+  shp --- shdb
+  auth --- adb

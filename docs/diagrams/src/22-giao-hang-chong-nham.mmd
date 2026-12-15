@@ -1,0 +1,49 @@
+---
+config:
+  flowchart:
+    rankSpacing: 30
+    nodeSpacing: 30
+---
+flowchart TB
+  subgraph S1["① Soạn hàng · sales hỏi inventory, chưa trừ tồn"]
+    a1["POST /orders/{id}/pick → phiếu SH-2026-…<br/>kho chọn lô, kệ theo FEFO (/stock/plan)"]
+    a2["Người soạn quét mã hoặc mã vạch,<br/>nhập số lô trên bao bì, số lượng"]
+    q1{"Đúng hàng, đúng lô,<br/>không lấy dư?"}
+    e1(["422 · Lấy nhầm hàng / Sai lô: phải lấy<br/>lô L2612 ở kệ B-02-01 / Lấy dư"])
+    a3(["Quét đủ mọi vị trí → PICKED"])
+  end
+  subgraph S2["② Xuất kho · Saga"]
+    b1["POST /orders/{id}/ship: xuất đúng lô, kệ đã quét<br/>mỗi vị trí một lệnh, một Idempotency-Key"]
+    q2{"Lô đã soạn<br/>còn đủ?"}
+    e2(["Nhập bù các lệnh đã xuất · 409 · bấm Soạn lại"])
+    b2["Cấp PX-…, HD-…, mã nhận hàng 6 số (chỉ BAN_HANG xem)<br/>vận đơn kèm n nhãn QR &lt;mã vận đơn&gt;-K1 … Kn"]
+  end
+  subgraph S3["③ Lên xe hoặc bàn giao hãng · shipping"]
+    c1["Quét QR từng nhãn kiện"]
+    q3{"Nhãn thuộc<br/>vận đơn này?"}
+    e3(["409 · KHÔNG XẾP: kiện thuộc vận đơn khác (đơn …)"])
+    q4{"Đủ n/n kiện?"}
+    e4(["409 · Còn k kiện chưa quét lên xe"])
+  end
+  subgraph S4["④ Giao cho khách"]
+    q5{"Khách đọc đúng<br/>mã nhận hàng?"}
+    e5(["422 · không giao · sai 5 lần thì khóa"])
+    ok(["Giao thành công → shipping báo sales"])
+    f1["Giao không thành công → Hoàn về kho"]
+    rt(["sales nhập lại đúng lô, kệ, NCC, ngày nhập<br/>phiếu HK-… · không tính doanh thu"])
+  end
+
+  a1 --> a2 --> q1
+  q1 -->|Không| e1
+  q1 -->|Có| a3
+  a3 --> b1 --> q2
+  q2 -->|Không| e2
+  q2 -->|Có| b2
+  b2 --> c1 --> q3
+  q3 -->|Không| e3
+  q3 -->|Có| q4
+  q4 -->|Chưa| e4
+  q4 -->|Đủ| q5
+  q5 -->|Sai| e5
+  q5 -->|Đúng| ok
+  q5 -.->|khách vắng, từ chối| f1 --> rt

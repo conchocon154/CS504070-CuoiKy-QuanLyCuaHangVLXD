@@ -1,0 +1,31 @@
+sequenceDiagram
+  autonumber
+  actor TK as Thủ kho
+  participant S as sales
+  participant I as inventory
+
+  TK->>S: POST /orders/{id}/ship (đơn SUBMITTED, đã soạn đủ: PICKED)
+  S->>S: Sinh mã lượt giao, cấp số phiếu PX-…
+  loop Từng vị trí đã quét khi soạn hàng
+    S->>I: POST /movements/issue (đúng lô, kệ đã quét)<br/>khóa SO-…-<lượt>-L<dòng>-P<vị trí>
+    opt Không phản hồi [timeout / 5xx]
+      S->>I: GET /movements/by-key/{khóa}
+      I-->>S: 200 đã ghi · 404 chưa ghi · lỗi = chưa rõ
+    end
+    break Lệnh k lỗi [409, chưa ghi, hoặc chưa rõ]
+      Note over S,I: Bù trừ: chỉ các lệnh chắc chắn đã xuất được nhập lại đúng lô cũ<br/>chứng từ SO-…-BU, khóa = khóa lệnh + "-BU-<lô>" · phiếu PX ghi là không dùng
+      loop Mỗi lô đã xuất (thử tối đa 2 lần)
+        S->>I: POST /movements/receive (bù trừ)
+        I-->>S: 201
+      end
+      alt Bù trừ đủ và lệnh k chắc chắn chưa xuất
+        S-->>TK: 409 · đã hoàn tác, bấm Soạn lại · đơn vẫn SUBMITTED
+      else Bù trừ lỗi hoặc lệnh k chưa rõ
+        S->>S: needs_reconciliation = 1 · COMMIT
+        S-->>TK: 500 · cần đối soát tay, đơn vẫn SUBMITTED
+      end
+    end
+    I-->>S: 201 {lots}
+  end
+  S->>S: Đơn SHIPPED · HD-…, mã nhận hàng · COMMIT, rồi tạo vận đơn bên shipping
+  S-->>TK: 200

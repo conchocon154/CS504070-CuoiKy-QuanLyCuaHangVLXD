@@ -1,0 +1,106 @@
+[
+  {
+    "title": "Quản lý cửa hàng vật liệu xây dựng",
+    "text": "Em chào thầy và các bạn. Nhóm em gồm hai thành viên: Lê Minh Đăng, mã số sinh viên 520K0108, và Bùi Quang Huy, mã số sinh viên 523V0002.\n\nĐề tài của nhóm em là hệ thống quản lý cửa hàng vật liệu xây dựng, xây theo kiến trúc hướng dịch vụ. Bài hôm nay tập trung vào một chuyện: hệ thống quản lý mã hàng ra sao, từ lúc đặt mua, lúc hàng nằm trên kệ, cho tới lúc giao đúng tay khách."
+  },
+  {
+    "title": "Đề tài và phạm vi",
+    "text": "Trước hết là đề tài. Đây là phần mềm cho một cửa hàng vật liệu xây dựng, điện nước, có kho chứa hàng riêng. Hàng vào từ nhà cung cấp, ra cho khách hoặc công trình. Hệ thống phải trả lời được: hàng này là gì, còn bao nhiêu, nằm ở kệ nào, lô nào sắp hết hạn, ai đã nhập theo chứng từ nào, và hàng đã tới đúng người chưa.\n\nPhạm vi gồm sáu nhóm việc bên phải, chạy trên tám dịch vụ. Bài đi theo năm phần ở dải dưới: đề tài, vấn đề đặt ra, cách giải quyết, công cụ và code đã dùng, rồi kết quả. Dải nhỏ ở góc trên mỗi slide cho biết đang ở phần nào."
+  },
+  {
+    "title": "Sáu vấn đề thường gặp ở kho của cửa hàng vật liệu",
+    "text": "Hệ thống có sáu vai trò đăng nhập và bốn mươi use case, chia sáu phân hệ. Thủ kho dùng bốn phân hệ: danh mục và kho, nhận hàng, soạn và xuất hàng, vận chuyển. Mua hàng lập đơn mua. Bán hàng lập đơn bán và giữ mã nhận hàng. Quản lý duyệt đơn và xem báo cáo. Kế toán chỉ đọc báo cáo. ADMIN là vai trò tổng. Ở ngoài hệ thống có người nhận hàng: không đăng nhập, chỉ tra cứu vận đơn.\n\nĐiểm cần nhớ là tách nhiệm vụ: người đặt hàng, người duyệt và người nhận hàng là ba người khác nhau. Lát nữa em sẽ nói nó được chặn bằng code ở đâu."
+  },
+  {
+    "title": "Sáu vấn đề thường gặp ở kho của cửa hàng vật liệu",
+    "text": "Phần hai là vấn đề. Đây là sáu chuyện hay gặp ở kho thật.\n\nMột mặt hàng bị ghi nhiều cách, như XM PCB40 và xi măng pcb 40, nên tồn bị tách làm nhiều dòng. Quét hoặc gõ nhầm một chữ số của mã vạch là nhập nhầm sang hàng khác. Đặt năm mươi bao mà có hai bao rách, nhập cả năm mươi thì sổ nhiều hơn hàng dùng được. Hàng có hạn nằm rải nhiều kệ mà không ghi lô thì bao cũ nằm lại, lấy nhầm lô. Lúc giao, người soạn lấy nhầm hàng, tài xế xếp nhầm kiện của đơn khác, hoặc đưa cho người không phải khách. Và một người làm trọn từ đặt tới nhận thì dễ gian lận.\n\nCả sáu xoay quanh một gốc: hàng không được định danh rõ, không có chứng từ đi kèm, và lúc giao không ai kiểm."
+  },
+  {
+    "title": "Chia thành nhiều dịch vụ thì sinh thêm năm khó khăn",
+    "text": "Ngoài nghiệp vụ, kiến trúc SOA cũng đặt ra năm khó khăn kỹ thuật.\n\nMã vật tư nằm ở catalog, tồn ở inventory, đơn ở purchasing và sales, nên không có khóa ngoại nối các cơ sở dữ liệu. Một lần nhận hàng hay giao hàng chạm nhiều dịch vụ, không gói được trong một transaction. Mạng chậm thì bên gọi không biết kho đã ghi hay chưa, gửi lại có thể ghi hai lần. Người dùng có thể gọi thẳng cổng của dịch vụ, bỏ qua gateway. Và tám tiến trình chạy riêng, một dịch vụ chậm hay chết thì cả quy trình chậm theo, nhưng nhìn giao diện không biết chỗ nào.\n\nTám dịch vụ, sáu cơ sở dữ liệu, một cửa vào: đó là bối cảnh của phần giải pháp."
+  },
+  {
+    "title": "Mỗi vấn đề có một cách giải và một chỗ trong code",
+    "text": "Phần ba là cách giải quyết. Bảng này nối từng vấn đề với cách giải và chỗ nằm trong code.\n\nNhiều cách ghi một mặt hàng thì người không gõ mã nữa: máy cấp mã theo nhóm hàng, và so tên cộng đơn vị tính đã bỏ dấu để không cấp mã thứ hai cho cùng một món. Nhầm mã vạch thì kiểm chữ số Mod 10. Hàng hỏng thì kiểm nghiệm, chỉ phần đạt vào kho. Hạn dùng và vị trí thì ghi lô, hạn, kệ, xuất theo FEFO. Giao nhầm thì có bốn chốt: soạn hàng phải quét, kiện có nhãn QR quét lên xe, khách đọc mã nhận hàng, giao hỏng thì hoàn kho đúng lô. Gửi lại khi mạng lỗi thì dùng khóa idempotent. Nghiệp vụ qua nhiều dịch vụ thì một dịch vụ điều phối, lỗi giữa chừng thì bù trừ. Gian lận thì một bảng quyền kiểm ở hai lớp. Không biết dịch vụ nào chết thì mỗi dịch vụ tự đo, Prometheus gom về.\n\nCác slide sau đi qua từng dòng."
+  },
+  {
+    "title": "Định danh hàng hóa bằng bốn lớp",
+    "text": "Để biết hàng hóa là gì, hệ thống dùng bốn lớp định danh.\n\nLớp một là mã vật tư, đặt ở mức biến thể: xi măng PCB40 và PCB50 là hai mã. Hàng mới thì máy tự cấp, ví dụ XM-0001, người không phải nghĩ ra mã. Mã viết hoa, không dấu, không đổi, không dùng lại. Lớp hai là mã vạch in trên bao bì. Quét 2000000000015 thì ra đúng ốc vít M6. Lớp ba là số lô và hạn dùng, kèm nhà cung cấp và ngày nhập, cho biết bao này thuộc đợt giao nào. Lớp bốn là vị trí kệ.\n\nBên phải là các loại số do máy cấp. Khóa nội bộ id để các dịch vụ trỏ tới nhau, nên mã chữ chỉ nằm một chỗ. Mã vật tư mới cấp theo bộ đếm từng nhóm. Số chứng từ từ PO, KN, PN tới SH, PX, HD, HK cấp liên tục theo năm, để in ra giấy và đối chiếu."
+  },
+  {
+    "title": "Mỗi dòng đơn mua trỏ tới một mã; hàng mới thì máy sinh mã",
+    "text": "Đây là câu trả lời cho việc một đơn hàng đi tới mã sản phẩm thế nào. Số liệu là lần nhóm chạy thật hôm nay.\n\nKhi lập đơn, mỗi dòng phải trỏ tới đúng một mã. Hàng có sẵn như XM-PCB40 thì chọn trong danh mục. Hàng chưa có thì mua hàng chỉ gõ tên và đơn vị tính. Catalog so tên đã bỏ dấu: chưa có thì cấp mã mới, như xi măng PCB30 bao 50 ký thành XM-0002; gõ \"keo dan gach C1 bao 25kg\" không dấu thì nhận ra đã có KEO-0001, không sinh mã thứ hai. Dòng đơn chỉ lưu item id.\n\nKhi hàng về, thủ kho quét mã để chắc đúng hàng, kiểm nghiệm năm mươi bao: bốn mươi tám đạt, hai bao rách. Hệ thống cấp KN-2026-00001 và PN-2026-00001, ghi lô L2612, hạn 30 tháng 4 năm 2027, kệ B-02-01. Mã của một nhóm hàng trên kệ là bộ khóa: kho, mã, lô, kệ, nhà cung cấp, ngày nhập. Hai bao rách không vào tồn, đơn vẫn mở chờ giao bù."
+  },
+  {
+    "title": "Nhập kho theo quy trình chuẩn mười bước",
+    "text": "Hành trình đó nằm trong một quy trình nhập kho mười bước, nhóm dựng theo chứng từ của Thông tư 99 năm 2025.\n\nMua hàng lập đơn, quản lý duyệt nếu vượt hạn mức mười triệu. Thủ kho đối chiếu phiếu giao với đơn, quét mã, rồi kiểm nghiệm. Chỉ hàng đạt được nhập kho. Hàng không đạt trả lại, dòng đơn vẫn mở. Cuối cùng là ký chứng từ, chuyển kế toán.\n\nCột cuối ghi rõ bước nào hệ thống làm trọn, bước nào chỉ làm một phần, như cất hàng lên kệ hay kế toán hạch toán. Nhóm không nói quá phần mềm."
+  },
+  {
+    "title": "Kiểm hết trước khi ghi, lưu phiếu chờ trước khi gọi kho",
+    "text": "Nhìn từ phía dịch vụ, bước nhận hàng chạy như sơ đồ này.\n\nPurchasing kiểm tra hết trước khi ghi: số đạt không vượt số còn lại, có hàng hỏng phải có lý do, hàng theo dõi lô phải có lô và hạn. Sai là trả 422, chưa ghi gì.\n\nHợp lệ thì lập biên bản và cấp số phiếu trước. Với từng dòng, purchasing lưu một phiếu chờ có khóa, rồi mới gọi kho. Kho không trả lời thì thử lại một lần cùng khóa, vẫn lỗi thì báo 503 và giữ phiếu chờ. Lần sau gửi lại đúng khóa đó, kho không cộng tồn hai lần."
+  },
+  {
+    "title": "Mỗi lần nhận hàng để lại hai chứng từ in được",
+    "text": "Hai tờ này do hệ thống in ra từ lần chạy hôm nay. Bên trái là biên bản kiểm nghiệm theo mẫu 03-VT: năm mươi bao giao tới, bốn mươi tám đạt, hai bao rách. Bên phải là phiếu nhập kho theo mẫu 01-VT: chỉ bốn mươi tám bao vào kho, có mã vật tư, lô, hạn và kệ, tổng 8 triệu 60 nghìn đồng.\n\nPhiếu ghi cả số đơn và số biên bản, nên từ tờ giấy lần ngược được về đơn mua và nhà cung cấp. Mẫu in ghi là tham khảo, vì Thông tư 99 cho doanh nghiệp tự điều chỉnh mẫu."
+  },
+  {
+    "title": "Đơn mua chỉ đổi trạng thái theo luật đã định",
+    "text": "Đơn mua có sáu trạng thái. Đơn mới là bản nháp. Xác nhận mà trong hạn mức thì sang đã đặt, vượt hạn mức thì chờ quản lý duyệt.\n\nỞ trạng thái đã đặt, nhận một phần thì đơn vẫn đứng yên. Đơn PO-2026-00001 lúc này đang ở bốn mươi tám trên năm mươi. Chỉ khi mọi dòng đủ số đạt mới sang đã nhận. Hủy chỉ được khi chưa nhận gì và không còn phiếu chờ đối soát với kho."
+  },
+  {
+    "title": "Xuất kho, giao hàng theo quy trình chuẩn tám bước",
+    "text": "Chiều ra cũng có quy trình chuẩn, gồm tám bước, chia theo người làm như lưu đồ bên phải.\n\nBán hàng lập đơn; khách cần thì chỉ định nhà cung cấp, ngày nhập hay số lô. Đơn in ra ngay để khách ký. Gửi đơn xong, thủ kho lập phiếu soạn: kho chọn sẵn lô và kệ theo hạn gần trước nhưng chưa trừ tồn. Thủ kho soạn hàng có quét, rồi xuất kho theo Saga. Lúc này hệ thống cấp phiếu xuất mẫu 02-VT, hóa đơn và mã nhận hàng sáu số.\n\nHàng được đóng kiện, mỗi kiện một nhãn QR. Kho in phiếu giao cho xe, tài xế cầm theo. Giao bằng xe công ty hay gửi hãng thì phải quét đủ nhãn mới đi. Người nhận đọc đúng mã mới được báo đã giao, và ký phiếu xuất. Giao không được thì hoàn về kho, nhập lại đúng lô cũ.\n\nBước hai mới làm một phần: phiếu đề nghị xuất có duyệt cho công trình nội bộ thì chưa có, nhóm ghi rõ ở cột cuối."
+  },
+  {
+    "title": "Xuất kho lấy lô hết hạn trước (FEFO)",
+    "text": "Khi xuất, hệ thống chọn lô theo FEFO: lô hết hạn trước thì xuất trước, lô không có hạn xếp sau, lô đã hết hạn bị loại.\n\nỞ lần chạy thật, kho có sáu mươi bao ở hai lô. Xuất năm mươi bao thì lấy hết mười hai bao lô DK-2026 hạn tháng 1, rồi ba mươi tám bao lô L2612. Kết quả trả về ghi rõ lô và kệ để đi lấy.\n\nInventory khóa ghi trước khi đọc tồn, nên hai lệnh xuất cùng lúc không cùng vượt tồn. Gửi lại lệnh với đúng khóa cũ thì kho trả lại chứng từ cũ, tồn vẫn là mười, không bị trừ lần hai."
+  },
+  {
+    "title": "Giao đơn nhiều dòng theo Saga",
+    "text": "Giao một đơn bán là việc đi qua hai dịch vụ, nên nhóm dùng mẫu Saga có điều phối.\n\nSales xuất từng vị trí đã soạn, mỗi vị trí một khóa riêng. Kho không trả lời thì sales tra theo khóa để biết chắc lệnh đó đã ghi chưa, không đoán. Lệnh nào lỗi thì các lệnh đã xuất được nhập lại đúng lô cũ, chứng từ có đuôi BU, trả 409. Nếu bù cũng lỗi, đơn được đánh dấu cần đối soát tay và trả 500, chứ không im lặng."
+  },
+  {
+    "title": "Giao hàng qua bốn chốt kiểm để không giao nhầm",
+    "text": "Phần này trả lời câu hỏi giao hàng làm sao để không nhầm. Một đơn bán phải qua bốn chốt, mỗi chốt nhóm đã thử cố tình làm sai.\n\nChốt một là soạn hàng. Kho lập phiếu soạn, chọn sẵn lô và kệ theo hạn gần trước. Người soạn quét mã và gõ số lô trên bao. Quét lô DK-2026 thì hệ thống chặn và chỉ luôn: phải lấy lô L2612 ở kệ B-02-01. Chưa quét đủ thì không xuất kho được.\n\nChốt hai là xuất kho. Kho xuất đúng lô đã quét. Nếu lô đó vừa bị lấy mất, hệ thống hoàn tác chứ không tự lấy lô khác thay vào.\n\nChốt ba là lên xe. Mỗi kiện một nhãn QR. Quét nhầm kiện của đơn khác thì bị chặn, báo kiện đó thuộc đơn nào. Thiếu kiện thì xe không xuất phát được.\n\nChốt bốn là mã nhận hàng sáu số. Chỉ bán hàng xem được, báo riêng cho khách. Người giao chỉ bấm đã giao khi khách đọc đúng mã. Giao không được thì hoàn về kho, hàng nhập lại đúng lô cũ, đơn không tính doanh thu."
+  },
+  {
+    "title": "Một đơn bán in được sáu chứng từ, từ lúc đặt tới lúc lên xe",
+    "text": "Sáu tờ này xếp theo thứ tự xảy ra, in từ đơn chạy thật.\n\nTờ một là đơn đặt hàng, in ngay khi khách đặt, kể cả lúc đơn còn nháp: hàng, số lượng, đơn giá chưa thuế, thuế suất từng dòng, tạm tính đã gồm thuế, số tiền bằng chữ, chỗ khách ký. Đơn đã hủy in ra có dấu đã hủy.\n\nVề thuế giá trị gia tăng: vật liệu xây dựng chịu 10%. Nghị quyết 204 năm 2025 của Quốc hội giảm còn 8% đến hết 31/12/2026, trừ sản phẩm kim loại và sản phẩm khai khoáng. Vì vậy trên đơn này xi măng và dây điện ghi 8%, thép ghi 10%; cát cũng giữ 10%. Hệ thống tính thuế theo ngày xuất kho, nên từ 01/01/2027 tự về 10% mà không phải sửa danh mục.\n\nTờ hai là phiếu soạn, xếp theo kệ, ghi rõ lô phải lấy. Tờ ba là phiếu xuất kho kiêm giao hàng theo mẫu 02-VT, ghi lô, kệ thực lấy. Tờ bốn là hóa đơn, cộng tiền hàng và tiền thuế theo từng mức 8% và 10%, rồi ra tổng thanh toán; bán hàng in thì có ô mã nhận hàng, thủ kho in thì không. Hóa đơn này là bản nội bộ, không thay hóa đơn điện tử theo Nghị định 123 sửa bởi Nghị định 70 năm 2025. Tờ năm là nhãn dán kiện có mã QR.\n\nTờ sáu là phiếu giao cho xe. Phiếu ghi xe, tài xế, người nhận, địa chỉ, từng kiện, hàng không kèm giá, tiền thu hộ đã gồm thuế, và ô ghi giờ đến, chữ ký hoặc lý do không giao được. Một xe chở nhiều đơn thì in bảng kê chuyến, mỗi điểm giao một khung. Phiếu có số điện thoại khách nên chỉ thủ kho và bán hàng in được, và trên phiếu không có mã nhận hàng."
+  },
+  {
+    "title": "Một bảng quyền, kiểm ở cả gateway và dịch vụ",
+    "text": "Vấn đề gian lận và gọi vòng qua gateway được giải bằng phân quyền hai lớp.\n\nNgười dùng đăng nhập, mật khẩu băm PBKDF2, nhận về JWT có tên, vai trò và hạn. Quyền nằm trong một bảng POLICY duy nhất. Gateway kiểm trước, rồi dịch vụ kiểm lại bằng đúng bảng đó, nên gọi thẳng cổng dịch vụ vẫn bị chặn. Khi chạy thật, mua hàng gọi nhập kho bị 403, thủ kho đòi xem mã nhận hàng cũng bị 403: mã đó chỉ bán hàng được xem."
+  },
+  {
+    "title": "Kiến trúc dựng theo khung SOA chín lớp",
+    "text": "Phần bốn là công cụ và code. Về kiến trúc, nhóm dùng khung tham chiếu SOA của The Open Group: năm lớp chức năng từ hệ thống vận hành lên tới bên dùng dịch vụ, và bốn lớp cắt ngang là tích hợp, chất lượng dịch vụ, thông tin, quản trị.\n\nBảng bên phải là cách đồ án lấp từng lớp. Lớp quy trình nghiệp vụ là nhận hàng có kiểm nghiệm, soạn và giao hàng theo Saga, hoàn kho. Lớp tích hợp dùng API Gateway chứ không dùng ESB, vì tám dịch vụ chưa cần."
+  },
+  {
+    "title": "Tám dịch vụ, mỗi dịch vụ giữ dữ liệu riêng",
+    "text": "Đây là kiến trúc thật. Mọi yêu cầu đi qua gateway ở cổng 9100. Gateway kiểm token và quyền, rồi chuyển tiếp kèm token và khóa idempotent. Dịch vụ tác vụ là purchasing, sales, reporting. Dịch vụ thực thể là catalog giữ mã, inventory giữ tồn, shipping giữ vận đơn. Auth lo đăng nhập.\n\nMỗi dịch vụ có cơ sở dữ liệu riêng, chiều gọi đi xuống. Chỗ ngược duy nhất là shipping báo về sales khi giao xong hoặc hoàn hàng, dùng token dịch vụ ngắn hạn. Nhóm chọn điều phối: purchasing điều phối nhận hàng, sales điều phối giao hàng, nhìn một chỗ thấy cả quy trình."
+  },
+  {
+    "title": "Mỗi loại mã nằm ở một bảng, có ràng buộc riêng",
+    "text": "Bảng này trả lời mỗi loại mã nằm ở đâu. Mã vật tư, khóa tên chống trùng và mã vạch ở bảng items của catalog. Số đơn, biên bản, phiếu nhập ở purchasing. Lô, hạn, kệ, nhà cung cấp, ngày nhập ở bảng stock lots của inventory. Số phiếu soạn, phiếu xuất, hóa đơn, hoàn kho và mã nhận hàng ở sales; mã vận đơn và nhãn kiện ở shipping.\n\nCác dịch vụ khác chỉ lưu item id. Vì không có khóa ngoại giữa hai cơ sở dữ liệu, mỗi lần ghi, dịch vụ hỏi lại catalog: không có thì 404, ngừng dùng thì 422."
+  },
+  {
+    "title": "Quy tắc mã và cách cấp mã viết một lần trong common/codes.py",
+    "text": "Quy tắc mã viết một lần trong file common codes, mọi dịch vụ dùng chung.\n\nHàm name key bỏ dấu, bỏ khoảng trắng của tên và đơn vị tính, nên \"Xi măng PCB50\" và \"xi mang  pcb50\" ra cùng một khóa. Hàm code prefix đoán nhóm từ tên, xi măng ra XM, keo ra KEO. Hàm next item code lấy số kế tiếp của nhóm trong cùng giao dịch ghi, hai người tạo cùng lúc không trùng số. Mã gõ tay vẫn được, nhưng phải qua normalize code; mã vạch phải đúng chữ số kiểm tra GS1.\n\nCột phải là kết quả chạy thật: để trống mã thì được XM-0001, gõ lại cùng món khác dấu bị 409, dòng đơn mua hàng mới được XM-0002, mã có dấu và mã vạch sai bị 422, đổi mã bị 409."
+  },
+  {
+    "title": "Công cụ dùng trong đồ án",
+    "text": "Đây là các công cụ nhóm dùng. Python và FastAPI để viết tám dịch vụ REST, tài liệu API tự sinh. Pydantic kiểm dữ liệu vào. SQLite cho mỗi dịch vụ một cơ sở dữ liệu, dùng ràng buộc duy nhất và khóa ghi. Httpx để các dịch vụ gọi nhau có giới hạn thời gian. PyJWT cho đăng nhập. Segno để in mã QR trên nhãn kiện. Pytest cho kiểm thử. Mermaid để vẽ sơ đồ từ văn bản.\n\nPrometheus để giám sát, chạy thật trên máy, slide sau em nói kỹ. Grafana và Docker Compose đã có cấu hình, nhưng em nói rõ: chưa cài Grafana trên máy demo và chưa chạy container thật."
+  },
+  {
+    "title": "Giám sát tám dịch vụ bằng Prometheus",
+    "text": "Mỗi dịch vụ gắn thư viện instrumentator, chỉ một dòng code, là tự mở đường dẫn metrics: đếm request, đo độ trễ theo từng endpoint. Prometheus kéo số liệu của tám dịch vụ mười lăm giây một lần.\n\nBiểu đồ bên trái là số liệu thật trên bộ chạy thử. Nhóm cố tình tắt dịch vụ reporting gần một phút. Năm giây sau Prometheus báo reporting DOWN, ô số dịch vụ đang chạy từ tám xuống bảy. Gateway trả 503 cho các lời gọi báo cáo, đó là vùng đỏ ở dưới, còn các dịch vụ khác vẫn chạy bình thường. Bật lại thì mọi thứ về như cũ.\n\nGrafana có sẵn cấu hình dashboard trong bản Docker Compose, nhưng trên máy demo nhóm chưa cài."
+  },
+  {
+    "title": "Kiểm thử tự động và chạy thật qua gateway",
+    "text": "Phần năm là kết quả. Nhóm có một trăm bốn mươi bốn test tự động, chạy đều đạt, trong đó bốn mươi hai test mới cho mã tự sinh, nguồn lô, chứng từ in, vận chuyển và chống giao nhầm.\n\nNhóm cũng chạy thật cả hành trình trên một bộ dữ liệu tạm: mã tự sinh và chặn trùng đúng; đơn PO-2026-00001 ra đúng biên bản và phiếu nhập; xuất năm mươi bao lấy đúng lô hạn gần trước; đơn SO-2026-00001 qua đủ bốn chốt, hàng lạ, sai lô, kiện lạ, sai mã đều bị chặn; giao hỏng thì hàng về đúng lô.\n\nQuá trình chạy thử còn tìm ra hai lỗi: gateway chưa chuyển khóa idempotent, và bấm hai lần nút nhập kho thì ghi hai phiếu. Cả hai đã sửa và có test. Những gì chưa kiểm chứng là chạy bằng Docker, Grafana, nối hãng vận chuyển thật, kiểm thử tải."
+  },
+  {
+    "title": "Các ý chính của bài",
+    "text": "Em nhắc lại các ý chính. Đề tài là phần mềm quản lý cửa hàng vật liệu xây dựng, chia tám dịch vụ, trọng tâm là quản lý mã hàng từ lúc mua tới lúc giao. Vấn đề là hàng không được định danh rõ, không có chứng từ, lúc giao không ai kiểm, và dữ liệu bị chia ra nhiều dịch vụ. Nhóm giải bằng mã tự sinh chống trùng, bốn lớp định danh, nhập kho có kiểm nghiệm, xuất FEFO, Saga và bốn chốt khi giao. Công cụ là FastAPI, Pydantic, SQLite, httpx, JWT, quy tắc mã viết chung một chỗ, và Prometheus để giám sát.\n\nHướng tiếp theo là nối môi trường thử của hãng GHN, kiểm kê, in nhãn mã vạch vật tư, cài Grafana và chạy Docker thật.\n\nPhần trình bày của nhóm em đến đây là hết. Em cảm ơn thầy và các bạn đã lắng nghe. Em xin nhận câu hỏi."
+  }
+]

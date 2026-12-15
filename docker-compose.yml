@@ -1,0 +1,154 @@
+# Triển khai toàn bộ hệ thống (phiên bản 2, 7 service): docker compose up -d --build
+# Chỉ gateway (9100), Grafana (3000) và Prometheus (9090) được mở ra ngoài.
+# Các service nghiệp vụ chỉ nói chuyện với nhau qua mạng nội bộ của compose.
+name: khovt-soa
+
+x-app: &app
+  build: .
+  restart: unless-stopped
+  environment: &app-env
+    JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+
+services:
+  auth:
+    <<: *app
+    command: uvicorn auth_service.main:app --host 0.0.0.0 --port 9104
+    environment:
+      <<: *app-env
+      AUTH_DB: /app/data/auth.db
+      DEMO_PASSWORD_ADMIN: ${DEMO_PASSWORD_ADMIN:-admin123}
+      DEMO_PASSWORD_QUAN_LY: ${DEMO_PASSWORD_QUAN_LY:-quanly123}
+      DEMO_PASSWORD_THU_KHO: ${DEMO_PASSWORD_THU_KHO:-thukho123}
+      DEMO_PASSWORD_MUA_HANG: ${DEMO_PASSWORD_MUA_HANG:-muahang123}
+      DEMO_PASSWORD_BAN_HANG: ${DEMO_PASSWORD_BAN_HANG:-banhang123}
+      DEMO_PASSWORD_KE_TOAN: ${DEMO_PASSWORD_KE_TOAN:-ketoan123}
+    volumes: [auth-data:/app/data]
+
+  catalog:
+    <<: *app
+    command: uvicorn catalog_service.main:app --host 0.0.0.0 --port 9101
+    environment:
+      <<: *app-env
+      CATALOG_DB: /app/data/catalog.db
+    volumes: [catalog-data:/app/data]
+
+  inventory:
+    <<: *app
+    command: uvicorn inventory_service.main:app --host 0.0.0.0 --port 9102
+    environment:
+      <<: *app-env
+      INVENTORY_DB: /app/data/inventory.db
+      CATALOG_URL: http://catalog:9101
+    volumes: [inventory-data:/app/data]
+    depends_on: [catalog]
+
+  purchasing:
+    <<: *app
+    command: uvicorn purchasing_service.main:app --host 0.0.0.0 --port 9103
+    environment:
+      <<: *app-env
+      PURCHASING_DB: /app/data/purchasing.db
+      CATALOG_URL: http://catalog:9101
+      INVENTORY_URL: http://inventory:9102
+      PO_APPROVAL_THRESHOLD: ${PO_APPROVAL_THRESHOLD:-10000000}
+    volumes: [purchasing-data:/app/data]
+    depends_on: [catalog, inventory]
+
+  sales:
+    <<: *app
+    command: uvicorn sales_service.main:app --host 0.0.0.0 --port 9105
+    environment:
+      <<: *app-env
+      SALES_DB: /app/data/sales.db
+      CATALOG_URL: http://catalog:9101
+      INVENTORY_URL: http://inventory:9102
+      SALES_MARKUP: ${SALES_MARKUP:-0.2}
+      SHIPPING_URL: http://shipping:9107
+    volumes: [sales-data:/app/data]
+    depends_on: [catalog, inventory]
+
+  reporting:
+    <<: *app
+    command: uvicorn reporting_service.main:app --host 0.0.0.0 --port 9106
+    environment:
+      <<: *app-env
+      CATALOG_URL: http://catalog:9101
+      INVENTORY_URL: http://inventory:9102
+      PURCHASING_URL: http://purchasing:9103
+      SALES_URL: http://sales:9105
+    depends_on: [catalog, inventory, purchasing, sales]
+
+  shipping:
+    <<: *app
+    command: uvicorn shipping_service.main:app --host 0.0.0.0 --port 9107
+    environment:
+      <<: *app-env
+      SHIPPING_DB: /app/data/shipping.db
+      SALES_URL: http://sales:9105
+    volumes: [shipping-data:/app/data]
+    depends_on: [sales]
+
+  gateway:
+    <<: *app
+    command: uvicorn gateway.app:app --host 0.0.0.0 --port 9100
+    environment:
+      <<: *app-env
+      AUTH_URL: http://auth:9104
+      CATALOG_URL: http://catalog:9101
+      INVENTORY_URL: http://inventory:9102
+      PURCHASING_URL: http://purchasing:9103
+      SALES_URL: http://sales:9105
+      REPORTING_URL: http://reporting:9106
+      SHIPPING_URL: http://shipping:9107
+    ports: ["9100:9100"]
+    depends_on: [auth, catalog, inventory, purchasing, sales, reporting, shipping]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["9090:9090"]
+    depends_on: [auth, catalog, inventory, purchasing, sales, reporting, gateway]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin123}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+  # Đưa gateway ra Internet qua ngrok. Chỉ chạy khi bật profile "tunnel":
+  #   docker compose --profile tunnel up -d
+  # Giao diện quản trị ngrok (xem URL công khai): http://127.0.0.1:4040
+  ngrok:
+    image: ngrok/ngrok:3
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: ["http", "gateway:9100", "--log=stdout"]
+    environment:
+      # Bắt buộc có token khi bật profile tunnel; để trống thì ngrok sẽ báo lỗi rõ ràng khi khởi động
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    ports: ["4040:4040"]
+    depends_on: [gateway]
+
+volumes:
+  auth-data:
+  catalog-data:
+  inventory-data:
+  purchasing-data:
+  sales-data:
+  shipping-data:
+  prometheus-data:
+  grafana-data:

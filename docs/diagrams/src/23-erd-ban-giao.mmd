@@ -1,0 +1,117 @@
+---
+config:
+  layout: elk
+---
+erDiagram
+  direction LR
+  CUSTOMERS {
+    int id PK
+    text code UK "KH-01"
+    text name
+    text phone
+  }
+  SALES_ORDERS {
+    int id PK
+    text code UK "SO-2026-00001"
+    int customer_id FK
+    int warehouse_id "logic → WAREHOUSES"
+    text status "DRAFT | SUBMITTED | SHIPPED | CANCELLED"
+    text pick_no "SH-..., phiếu soạn"
+    text pick_status "PICKING | PICKED"
+    text delivery_no "PX-..., phiếu giao"
+    text invoice_no "HD-..."
+    text ship_method "SELF | SIM | PICKUP"
+    text tracking_no "logic → SHIPMENTS"
+    int packages "số kiện"
+    text delivery_code "6 số, chỉ BAN_HANG xem"
+    int delivery_code_fails "sai 5 lần thì khóa"
+    text return_no "HK-..., hoàn kho"
+    text delivered_at
+    text returned_at
+  }
+  SO_LINES {
+    int id PK
+    int order_id FK
+    int item_id "logic → ITEMS"
+    real qty_ordered
+    real qty_shipped
+    real unit_price
+    text req_lot_no "lô khách chỉ định"
+    text req_supplier_code
+  }
+  SO_PICKS {
+    int id PK
+    int order_id FK
+    int line_id FK "→ SO_LINES"
+    int seq
+    text lot_no
+    text bin "kệ phải lấy"
+    real qty "số phải lấy"
+    real picked_qty "số đã quét"
+    text picked_by
+  }
+  SO_LINE_LOTS {
+    int order_id FK
+    int line_id FK "→ SO_LINES"
+    text lot_no
+    text bin
+    text supplier_code
+    real qty "đã xuất thật"
+  }
+  ORDER_EVENTS {
+    int id PK
+    int order_id FK
+    text event "PICKED, SHIPPED, DELIVERED, RETURNED..."
+    text actor "người hoặc svc-shipping"
+    text request_id
+  }
+  VEHICLE_TYPES {
+    text code PK "XE-TAI-CAU"
+    text name
+    text source "trang đội xe TTP"
+  }
+  VEHICLES {
+    int id PK
+    text code UK "DEMO-TC01"
+    text type_code FK
+    text driver_name
+  }
+  SHIPMENTS {
+    int id PK
+    text tracking_no UK "TG..., SIM..."
+    int order_id "logic → SALES_ORDERS"
+    text order_code
+    text method "SELF | SIM"
+    text status "CREATED → ... → DELIVERED | RETURNED"
+    text receiver_name
+    text receiver_phone
+    real cod_amount
+    text vehicle_code "logic → VEHICLES"
+    int packages
+    int sales_synced "đã báo sales chưa"
+  }
+  SHIPMENT_PACKAGES {
+    int id PK
+    int shipment_id FK
+    int seq
+    text label UK "TG202600003-K1"
+    text loaded_at "quét lên xe"
+  }
+  SHIPMENT_EVENTS {
+    int id PK
+    int shipment_id FK
+    text status
+    text place
+    text actor
+  }
+
+  CUSTOMERS ||--o{ SALES_ORDERS : "đặt"
+  SALES_ORDERS ||--|{ SO_LINES : "gồm"
+  SO_LINES ||--o{ SO_PICKS : "phiếu soạn theo lô, kệ"
+  SO_LINES ||--o{ SO_LINE_LOTS : "lô đã xuất"
+  SALES_ORDERS ||--o{ ORDER_EVENTS : "nhật ký"
+  VEHICLE_TYPES ||--o{ VEHICLES : "loại"
+  SHIPMENTS ||--|{ SHIPMENT_PACKAGES : "kiện"
+  SHIPMENTS ||--|{ SHIPMENT_EVENTS : "hành trình"
+  SALES_ORDERS |o..o| SHIPMENTS : "tracking_no / order_id (logic)"
+  VEHICLES |o..o{ SHIPMENTS : "vehicle_code (logic)"

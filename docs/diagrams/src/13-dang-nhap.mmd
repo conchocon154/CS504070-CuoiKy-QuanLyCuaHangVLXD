@@ -1,0 +1,30 @@
+sequenceDiagram
+  autonumber
+  actor U as Người dùng
+  participant GW as API Gateway
+  participant A as auth
+  participant I as inventory
+
+  U->>GW: POST /api/auth/login {username, password}
+  GW->>A: POST /auth/login (đường công khai)
+  A->>A: So khớp mật khẩu băm PBKDF2
+  alt Sai tên hoặc mật khẩu
+    A-->>GW: 401
+    GW-->>U: 401
+  else Đúng
+    A-->>GW: 200 {access_token (JWT HS256: sub, role, exp)}
+    GW-->>U: 200 {access_token}
+  end
+  U->>GW: POST /api/inventory/movements/receive (Bearer token)
+  GW->>GW: Kiểm chữ ký + hạn JWT, tra POLICY[inventory] → {THU_KHO} (ADMIN luôn qua)
+  alt Thiếu / sai / hết hạn token
+    GW-->>U: 401
+  else Sai vai trò (vd. MUA_HANG)
+    GW-->>U: 403
+  else Hợp lệ
+    GW->>I: Chuyển tiếp kèm Authorization
+    I->>I: install_guard kiểm lại cùng bảng POLICY
+    I-->>GW: 201
+    GW-->>U: 201
+  end
+  Note over GW,I: Gọi thẳng vào cổng service, bỏ qua gateway, vẫn bị chặn ở bước kiểm lại

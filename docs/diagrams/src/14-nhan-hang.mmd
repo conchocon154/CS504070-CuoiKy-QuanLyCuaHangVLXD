@@ -1,0 +1,38 @@
+sequenceDiagram
+  autonumber
+  actor TK as Thủ kho
+  participant P as purchasing
+  participant C as catalog
+  participant I as inventory
+
+  TK->>P: POST /orders/{id}/receive<br/>{lines: đạt, không đạt, lý do, lô, hạn, kệ}
+  P->>P: Đơn phải ORDERED · gửi lại phiếu PENDING cũ (đúng khóa cũ)
+  P->>P: Kiểm: dòng thuộc đơn · số đạt ≤ còn lại · không đạt phải có lý do
+  loop Mỗi dòng có hàng đạt
+    P->>C: GET /items/{item_id}
+    C-->>P: 200 {code, track_lot, active}
+  end
+  alt Không hợp lệ [vượt số còn lại, thiếu lý do, thiếu lô/hạn, lô hết hạn]
+    P-->>TK: 422 (chưa ghi gì)
+  else Hợp lệ
+    P->>P: Lập biên bản KN-2026-xxxxx · cấp số phiếu PN-2026-xxxxx · COMMIT
+    loop Mỗi dòng có hàng đạt
+      P->>P: Lưu phiếu PENDING + khóa PO-…-R<ngẫu nhiên> · COMMIT
+      P->>I: POST /movements/receive {doc_no, lot_no, expiry_date, bin, qty} + Idempotency-Key
+      break Kho không ghi được
+        alt Kho không phản hồi [lỗi mạng 2 lần liền, hoặc 5xx]
+          I-->>P: timeout / 5xx
+          P-->>TK: 503 · phiếu giữ PENDING (lần sau gửi lại cùng khóa)
+        else Kho từ chối [4xx]
+          I-->>P: 409 / 422
+          P->>P: Phiếu FAILED · COMMIT
+          P-->>TK: 409 / 422 kèm lý do từ kho
+        end
+      end
+      I->>I: BEGIN IMMEDIATE · cộng stock + stock_lots · ghi movement · COMMIT
+      I-->>P: 201
+      P->>P: Phiếu DONE · cộng qty_received · COMMIT
+    end
+    P->>P: Mọi dòng đủ số đạt thì đơn RECEIVED · COMMIT
+    P-->>TK: 200 · đơn mua đã cập nhật (KN, PN tra ở /inspections)
+  end

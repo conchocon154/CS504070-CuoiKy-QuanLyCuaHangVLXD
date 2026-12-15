@@ -1,0 +1,769 @@
+[
+ {
+  "step": "tạo vật tư, mã gõ thường có khoảng trắng",
+  "req": "POST /api/catalog/items",
+  "json": {
+   "code": " xm-pcb50 ",
+   "name": "Xi măng PCB50 (demo)",
+   "unit": "bao",
+   "track_lot": true,
+   "unit_price": 105000
+  },
+  "status": 201,
+  "body": {
+   "code": "XM-PCB50",
+   "name": "Xi măng PCB50 (demo)",
+   "unit": "bao",
+   "category": "",
+   "min_stock": 0.0,
+   "unit_price": 105000.0,
+   "barcode": null,
+   "track_lot": true,
+   "id": 7,
+   "active": true
+  }
+ },
+ {
+  "step": "mã có dấu, có khoảng trắng giữa",
+  "req": "POST /api/catalog/items",
+  "json": {
+   "code": "Xi măng 50",
+   "name": "x",
+   "unit": "bao"
+  },
+  "status": 422,
+  "body": {
+   "detail": [
+    {
+     "type": "value_error",
+     "loc": [
+      "body",
+      "code"
+     ],
+     "msg": "Value error, Mã 'Xi măng 50' không hợp lệ: chỉ gồm chữ không dấu, số và các ký tự - _ . ; bắt đầu bằng chữ hoặc số; không có khoảng trắng",
+     "input": "Xi măng 50",
+     "ctx": {
+      "error": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "step": "mã vạch sai chữ số kiểm tra",
+  "req": "POST /api/catalog/items",
+  "json": {
+   "code": "OC-M8",
+   "name": "Ốc M8",
+   "unit": "cái",
+   "barcode": "2000000000016"
+  },
+  "status": 422,
+  "body": {
+   "detail": [
+    {
+     "type": "value_error",
+     "loc": [
+      "body",
+      "barcode"
+     ],
+     "msg": "Value error, Mã vạch 2000000000016 sai chữ số kiểm tra (đọc hoặc gõ nhầm)",
+     "input": "2000000000016",
+     "ctx": {
+      "error": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "step": "trùng mã đã có",
+  "req": "POST /api/catalog/items",
+  "json": {
+   "code": "XM-PCB40",
+   "name": "x",
+   "unit": "bao"
+  },
+  "status": 409,
+  "body": {
+   "detail": "Mã vật tư 'XM-PCB40' đã tồn tại (kể cả vật tư đã ngừng dùng, mã không được dùng lại)"
+  }
+ },
+ {
+  "step": "mã vạch đã gắn vật tư khác",
+  "req": "POST /api/catalog/items",
+  "json": {
+   "code": "OC-M8",
+   "name": "Ốc M8",
+   "unit": "cái",
+   "barcode": "2000000000015"
+  },
+  "status": 409,
+  "body": {
+   "detail": "Mã vạch 2000000000015 đã gắn với vật tư 'OC-M6'"
+  }
+ },
+ {
+  "step": "danh mục",
+  "req": "GET /api/catalog/items",
+  "json": null,
+  "status": 200,
+  "body": [
+   {
+    "code": "CAT-VANG",
+    "name": "Cát vàng (demo)",
+    "unit": "m3",
+    "category": "Cát đá",
+    "min_stock": 5.0,
+    "unit_price": 350000.0,
+    "barcode": null,
+    "track_lot": false,
+    "id": 3,
+    "active": true
+   },
+   {
+    "code": "DAY-CV25",
+    "name": "Dây điện 2.5mm (demo)",
+    "unit": "m",
+    "category": "Điện",
+    "min_stock": 100.0,
+    "unit_price": 9500.0,
+    "barcode": "2000000000022",
+    "track_lot": false,
+    "id": 4,
+    "active": true
+   },
+   {
+    "code": "OC-M6",
+    "name": "Ốc vít M6 (demo)",
+    "unit": "cái",
+    "category": "Ốc vít",
+    "min_stock": 200.0,
+    "unit_price": 800.0,
+    "barcode": "2000000000015",
+    "track_lot": false,
+    "id": 6,
+    "active": true
+   },
+   {
+    "code": "ONG-PVC27",
+    "name": "Ống nhựa PVC phi 27 (demo)",
+    "unit": "m",
+    "category": "Điện nước",
+    "min_stock": 50.0,
+    "unit_price": 12000.0,
+    "barcode": null,
+    "track_lot": false,
+    "id": 5,
+    "active": true
+   },
+   {
+    "code": "THEP-D10",
+    "name": "Thép cuộn phi 10 (demo)",
+    "unit": "kg",
+    "category": "Thép",
+    "min_stock": 500.0,
+    "unit_price": 18500.0,
+    "barcode": null,
+    "track_lot": false,
+    "id": 2,
+    "active": true
+   },
+   {
+    "code": "XM-PCB40",
+    "name": "Xi măng PCB40 (demo)",
+    "unit": "bao",
+    "category": "Vật liệu xây",
+    "min_stock": 20.0,
+    "unit_price": 95000.0,
+    "barcode": null,
+    "track_lot": true,
+    "id": 1,
+    "active": true
+   },
+   {
+    "code": "XM-PCB50",
+    "name": "Xi măng PCB50 (demo)",
+    "unit": "bao",
+    "category": "",
+    "min_stock": 0.0,
+    "unit_price": 105000.0,
+    "barcode": null,
+    "track_lot": true,
+    "id": 7,
+    "active": true
+   }
+  ]
+ },
+ {
+  "step": "đổi mã vật tư",
+  "req": "PUT /api/catalog/items/1",
+  "json": {
+   "name": "Xi măng PCB40 (demo)",
+   "unit": "bao",
+   "category": "Vật liệu xây",
+   "min_stock": 20.0,
+   "unit_price": 95000.0,
+   "barcode": null,
+   "track_lot": true,
+   "code": "XM-PCB40-MOI"
+  },
+  "status": 409,
+  "body": {
+   "detail": "Không được đổi mã vật tư 'XM-PCB40'. Nếu mã tạo sai: ngừng dùng mã này và tạo vật tư mới"
+  }
+ },
+ {
+  "step": "tra theo mã vạch quét được",
+  "req": "GET /api/catalog/items/lookup/2000000000015",
+  "json": null,
+  "status": 200,
+  "body": {
+   "code": "OC-M6",
+   "name": "Ốc vít M6 (demo)",
+   "unit": "cái",
+   "category": "Ốc vít",
+   "min_stock": 200.0,
+   "unit_price": 800.0,
+   "barcode": "2000000000015",
+   "track_lot": false,
+   "id": 6,
+   "active": true
+  }
+ },
+ {
+  "step": "tra theo mã gõ tay",
+  "req": "GET /api/catalog/items/lookup/xm-pcb40",
+  "json": null,
+  "status": 200,
+  "body": {
+   "code": "XM-PCB40",
+   "name": "Xi măng PCB40 (demo)",
+   "unit": "bao",
+   "category": "Vật liệu xây",
+   "min_stock": 20.0,
+   "unit_price": 95000.0,
+   "barcode": null,
+   "track_lot": true,
+   "id": 1,
+   "active": true
+  }
+ },
+ {
+  "step": "danh sách đơn mua",
+  "req": "GET /api/purchasing/orders?status=ORDERED",
+  "json": null,
+  "status": 200,
+  "body": [
+   {
+    "id": 1,
+    "code": "PO-2026-00001",
+    "supplier_id": 1,
+    "warehouse_id": 1,
+    "status": "ORDERED",
+    "note": "Đơn mẫu nhỏ",
+    "created_by": "admin",
+    "approved_by": "",
+    "created_at": "2026-12-02 07:09:56",
+    "received_at": null,
+    "lines": [
+     {
+      "id": 1,
+      "po_id": 1,
+      "item_id": 1,
+      "qty_ordered": 50.0,
+      "qty_received": 0.0,
+      "unit_price": 95000.0
+     },
+     {
+      "id": 2,
+      "po_id": 1,
+      "item_id": 3,
+      "qty_ordered": 10.0,
+      "qty_received": 0.0,
+      "unit_price": 350000.0
+     }
+    ],
+    "total": 8250000.0,
+    "needs_approval": false
+   }
+  ]
+ },
+ {
+  "step": "nhận xi măng không ghi lô",
+  "req": "POST /api/purchasing/orders/1/receive",
+  "json": {
+   "lines": [
+    {
+     "line_id": 1,
+     "qty": 50
+    }
+   ]
+  },
+  "status": 422,
+  "body": {
+   "detail": "Vật tư 'XM-PCB40' theo dõi lô: phải nhập số lô và hạn dùng"
+  }
+ },
+ {
+  "step": "có hàng hỏng mà không ghi lý do",
+  "req": "POST /api/purchasing/orders/1/receive",
+  "json": {
+   "lines": [
+    {
+     "line_id": 1,
+     "qty": 48,
+     "qty_rejected": 2,
+     "lot_no": "L2612",
+     "expiry_date": "2027-04-30"
+    }
+   ]
+  },
+  "status": 422,
+  "body": {
+   "detail": [
+    {
+     "type": "value_error",
+     "loc": [
+      "body",
+      "lines",
+      0
+     ],
+     "msg": "Value error, Có hàng không đạt thì phải ghi lý do",
+     "input": {
+      "line_id": 1,
+      "qty": 48,
+      "qty_rejected": 2,
+      "lot_no": "L2612",
+      "expiry_date": "2027-04-30"
+     },
+     "ctx": {
+      "error": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "step": "kiểm nghiệm và nhận hàng",
+  "req": "POST /api/purchasing/orders/1/receive",
+  "json": {
+   "delivered_by": "Tài xế NCC-01 (demo)",
+   "note": "Giao lần 1",
+   "lines": [
+    {
+     "line_id": 1,
+     "qty": 48,
+     "qty_rejected": 2,
+     "reject_reason": "Bao rách",
+     "lot_no": "l2612",
+     "expiry_date": "2027-04-30",
+     "bin": "b-02-01"
+    },
+    {
+     "line_id": 2,
+     "qty": 10.0,
+     "bin": "C-01-02"
+    }
+   ]
+  },
+  "status": 200,
+  "body": {
+   "id": 1,
+   "code": "PO-2026-00001",
+   "supplier_id": 1,
+   "warehouse_id": 1,
+   "status": "ORDERED",
+   "note": "Đơn mẫu nhỏ",
+   "created_by": "admin",
+   "approved_by": "",
+   "created_at": "2026-12-02 07:09:56",
+   "received_at": null,
+   "lines": [
+    {
+     "id": 1,
+     "po_id": 1,
+     "item_id": 1,
+     "qty_ordered": 50.0,
+     "qty_received": 48.0,
+     "unit_price": 95000.0
+    },
+    {
+     "id": 2,
+     "po_id": 1,
+     "item_id": 3,
+     "qty_ordered": 10.0,
+     "qty_received": 10.0,
+     "unit_price": 350000.0
+    }
+   ],
+   "total": 8250000.0,
+   "needs_approval": false
+  }
+ },
+ {
+  "step": "biên bản của đơn",
+  "req": "GET /api/purchasing/orders/1/inspections",
+  "json": null,
+  "status": 200,
+  "body": [
+   {
+    "id": 1,
+    "code": "KN-2026-00001",
+    "po_id": 1,
+    "receipt_no": "PN-2026-00001",
+    "delivered_by": "Tài xế NCC-01 (demo)",
+    "inspected_by": "thukho",
+    "note": "Giao lần 1",
+    "inspected_at": "2026-12-02 07:09:56",
+    "lines": [
+     {
+      "inspection_id": 1,
+      "line_id": 1,
+      "item_id": 1,
+      "qty_delivered": 50.0,
+      "qty_accepted": 48.0,
+      "qty_rejected": 2.0,
+      "reject_reason": "Bao rách",
+      "lot_no": "L2612",
+      "expiry_date": "2027-04-30",
+      "bin": "B-02-01"
+     },
+     {
+      "inspection_id": 1,
+      "line_id": 2,
+      "item_id": 3,
+      "qty_delivered": 10.0,
+      "qty_accepted": 10.0,
+      "qty_rejected": 0.0,
+      "reject_reason": "",
+      "lot_no": "",
+      "expiry_date": null,
+      "bin": "C-01-02"
+     }
+    ],
+    "order_code": "PO-2026-00001"
+   }
+  ]
+ },
+ {
+  "step": "phiếu nhập kho",
+  "req": "GET /api/purchasing/receiving-notes/PN-2026-00001",
+  "json": null,
+  "status": 200,
+  "body": {
+   "code": "PN-2026-00001",
+   "order_code": "PO-2026-00001",
+   "warehouse_id": 1,
+   "supplier": {
+    "id": 1,
+    "code": "NCC-01",
+    "name": "NCC vật liệu demo A",
+    "phone": "0900000001",
+    "address": "Địa chỉ demo"
+   },
+   "inspection_code": "KN-2026-00001",
+   "delivered_by": "Tài xế NCC-01 (demo)",
+   "received_by": "thukho",
+   "date": "2026-12-02",
+   "lines": [
+    {
+     "line_id": 1,
+     "item_id": 1,
+     "status": "DONE",
+     "qty_document": 50.0,
+     "qty": 48.0,
+     "unit_price": 95000.0,
+     "amount": 4560000.0,
+     "lot_no": "L2612",
+     "expiry_date": "2027-04-30",
+     "bin": "B-02-01"
+    },
+    {
+     "line_id": 2,
+     "item_id": 3,
+     "status": "DONE",
+     "qty_document": 10.0,
+     "qty": 10.0,
+     "unit_price": 350000.0,
+     "amount": 3500000.0,
+     "lot_no": "",
+     "expiry_date": null,
+     "bin": "C-01-02"
+    }
+   ],
+   "total": 8060000.0,
+   "complete": true
+  }
+ },
+ {
+  "step": "chứng từ kho theo số phiếu",
+  "req": "GET /api/inventory/movements?doc_no=PN-2026-00001",
+  "json": null,
+  "status": 200,
+  "body": [
+   {
+    "id": 7,
+    "warehouse_id": 1,
+    "item_id": 3,
+    "direction": "IN",
+    "qty": 10.0,
+    "reference": "PO-2026-00001",
+    "note": "",
+    "created_at": "2026-12-02 07:09:56",
+    "idem_key": "PO-2026-00001-Raa2fb5e824",
+    "doc_no": "PN-2026-00001",
+    "lots": [
+     {
+      "lot_no": "",
+      "bin": "C-01-02",
+      "expiry_date": null,
+      "qty": 10.0
+     }
+    ]
+   },
+   {
+    "id": 6,
+    "warehouse_id": 1,
+    "item_id": 1,
+    "direction": "IN",
+    "qty": 48.0,
+    "reference": "PO-2026-00001",
+    "note": "",
+    "created_at": "2026-12-02 07:09:56",
+    "idem_key": "PO-2026-00001-R433fdf3c7f",
+    "doc_no": "PN-2026-00001",
+    "lots": [
+     {
+      "lot_no": "L2612",
+      "bin": "B-02-01",
+      "expiry_date": "2027-04-30",
+      "qty": 48.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "step": "tồn theo lô của xi măng",
+  "req": "GET /api/inventory/stock/lots?item_id=1",
+  "json": null,
+  "status": 200,
+  "body": [
+   {
+    "warehouse_id": 1,
+    "item_id": 1,
+    "lot_no": "DK-2026",
+    "bin": "A-01-01",
+    "expiry_date": "2027-01-31",
+    "qty": 12.0,
+    "received_at": "2026-12-02 07:09:56",
+    "days_left": 60,
+    "status": "CON_HAN"
+   },
+   {
+    "warehouse_id": 1,
+    "item_id": 1,
+    "lot_no": "L2612",
+    "bin": "B-02-01",
+    "expiry_date": "2027-04-30",
+    "qty": 48.0,
+    "received_at": "2026-12-02 07:09:56",
+    "days_left": 149,
+    "status": "CON_HAN"
+   }
+  ]
+ },
+ {
+  "step": "tồn tổng",
+  "req": "GET /api/inventory/stock?item_id=1",
+  "json": null,
+  "status": 200,
+  "body": [
+   {
+    "warehouse_id": 1,
+    "item_id": 1,
+    "qty": 60.0
+   }
+  ]
+ },
+ {
+  "step": "đơn sau khi nhận",
+  "req": "GET /api/purchasing/orders/1",
+  "json": null,
+  "status": 200,
+  "body": {
+   "id": 1,
+   "code": "PO-2026-00001",
+   "supplier_id": 1,
+   "warehouse_id": 1,
+   "status": "ORDERED",
+   "note": "Đơn mẫu nhỏ",
+   "created_by": "admin",
+   "approved_by": "",
+   "created_at": "2026-12-02 07:09:56",
+   "received_at": null,
+   "lines": [
+    {
+     "id": 1,
+     "po_id": 1,
+     "item_id": 1,
+     "qty_ordered": 50.0,
+     "qty_received": 48.0,
+     "unit_price": 95000.0
+    },
+    {
+     "id": 2,
+     "po_id": 1,
+     "item_id": 3,
+     "qty_ordered": 10.0,
+     "qty_received": 10.0,
+     "unit_price": 350000.0
+    }
+   ],
+   "total": 8250000.0,
+   "needs_approval": false
+  }
+ },
+ {
+  "step": "biên bản kiểm nghiệm",
+  "req": "GET /api/purchasing/inspections/KN-2026-00001",
+  "json": null,
+  "status": 200,
+  "body": {
+   "id": 1,
+   "code": "KN-2026-00001",
+   "po_id": 1,
+   "receipt_no": "PN-2026-00001",
+   "delivered_by": "Tài xế NCC-01 (demo)",
+   "inspected_by": "thukho",
+   "note": "Giao lần 1",
+   "inspected_at": "2026-12-02 07:09:56",
+   "lines": [
+    {
+     "inspection_id": 1,
+     "line_id": 1,
+     "item_id": 1,
+     "qty_delivered": 50.0,
+     "qty_accepted": 48.0,
+     "qty_rejected": 2.0,
+     "reject_reason": "Bao rách",
+     "lot_no": "L2612",
+     "expiry_date": "2027-04-30",
+     "bin": "B-02-01"
+    },
+    {
+     "inspection_id": 1,
+     "line_id": 2,
+     "item_id": 3,
+     "qty_delivered": 10.0,
+     "qty_accepted": 10.0,
+     "qty_rejected": 0.0,
+     "reject_reason": "",
+     "lot_no": "",
+     "expiry_date": null,
+     "bin": "C-01-02"
+    }
+   ],
+   "order_code": "PO-2026-00001"
+  }
+ },
+ {
+  "step": "xuất 50 bao (FEFO)",
+  "req": "POST /api/inventory/movements/issue + Idempotency-Key DEMO-FEFO-1",
+  "status": 201,
+  "body": {
+   "id": 8,
+   "warehouse_id": 1,
+   "item_id": 1,
+   "direction": "OUT",
+   "qty": 50.0,
+   "reference": "DEMO-FEFO",
+   "note": "demo",
+   "created_at": "2026-12-02 07:09:56",
+   "idem_key": "DEMO-FEFO-1",
+   "doc_no": "",
+   "new_qty": 10.0,
+   "replayed": false,
+   "lots": [
+    {
+     "lot_no": "DK-2026",
+     "bin": "A-01-01",
+     "expiry_date": "2027-01-31",
+     "qty": 12.0
+    },
+    {
+     "lot_no": "L2612",
+     "bin": "B-02-01",
+     "expiry_date": "2027-04-30",
+     "qty": 38.0
+    }
+   ]
+  }
+ },
+ {
+  "step": "gửi lại đúng khóa",
+  "req": "POST /api/inventory/movements/issue + Idempotency-Key DEMO-FEFO-1",
+  "status": 201,
+  "body": {
+   "id": 8,
+   "warehouse_id": 1,
+   "item_id": 1,
+   "direction": "OUT",
+   "qty": 50.0,
+   "reference": "DEMO-FEFO",
+   "note": "demo",
+   "created_at": "2026-12-02 07:09:56",
+   "idem_key": "DEMO-FEFO-1",
+   "doc_no": "",
+   "new_qty": 10.0,
+   "replayed": true,
+   "lots": [
+    {
+     "lot_no": "DK-2026",
+     "bin": "A-01-01",
+     "expiry_date": "2027-01-31",
+     "qty": 12.0
+    },
+    {
+     "lot_no": "L2612",
+     "bin": "B-02-01",
+     "expiry_date": "2027-04-30",
+     "qty": 38.0
+    }
+   ]
+  }
+ },
+ {
+  "step": "tồn theo lô sau khi xuất",
+  "req": "GET /api/inventory/stock/lots?item_id=1",
+  "json": null,
+  "status": 200,
+  "body": [
+   {
+    "warehouse_id": 1,
+    "item_id": 1,
+    "lot_no": "L2612",
+    "bin": "B-02-01",
+    "expiry_date": "2027-04-30",
+    "qty": 10.0,
+    "received_at": "2026-12-02 07:09:56",
+    "days_left": 149,
+    "status": "CON_HAN"
+   }
+  ]
+ },
+ {
+  "step": "mua hàng thử nhập kho",
+  "req": "POST /api/inventory/movements/receive",
+  "json": {
+   "warehouse_id": 1,
+   "item_id": 1,
+   "qty": 1
+  },
+  "status": 403,
+  "body": {
+   "detail": "Vai trò 'MUA_HANG' không có quyền thực hiện thao tác này"
+  }
+ }
+]

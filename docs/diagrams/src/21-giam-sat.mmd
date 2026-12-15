@@ -1,0 +1,31 @@
+---
+config:
+  flowchart:
+    rankSpacing: 40
+    nodeSpacing: 28
+---
+flowchart LR
+  subgraph SV["Tám dịch vụ · mỗi dịch vụ gắn prometheus-fastapi-instrumentator"]
+    gw["gateway :9100<br/>/metrics"]
+    cat["catalog :9101<br/>/metrics"]
+    inv["inventory :9102<br/>/metrics"]
+    pur["purchasing :9103<br/>/metrics"]
+    au["auth :9104<br/>/metrics"]
+    sal["sales :9105<br/>/metrics"]
+    rep["reporting :9106<br/>/metrics"]
+    shp["shipping :9107<br/>/metrics"]
+  end
+  pr[("Prometheus :9090<br/>kéo số liệu 15 giây một lần<br/>lưu chuỗi thời gian 7 ngày<br/>chỉ nghe ở 127.0.0.1")]
+  who(["Nhóm vận hành<br/>Target health: UP / DOWN<br/>truy vấn PromQL: req/s, lỗi 5xx"])
+  gf["Grafana :3000 · dashboard 6 ô<br/>chỉ có trong bản Docker Compose,<br/>máy demo chưa cài"]
+
+  gw -.->|scrape| pr
+  cat -.->|scrape| pr
+  inv -.->|scrape| pr
+  pur -.->|scrape| pr
+  au -.->|scrape| pr
+  sal -.->|scrape| pr
+  rep -.->|scrape| pr
+  shp -.->|scrape| pr
+  pr --> who
+  pr -.->|PromQL| gf

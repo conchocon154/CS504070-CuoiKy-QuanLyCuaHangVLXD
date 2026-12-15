@@ -1,0 +1,60 @@
+flowchart TB
+  user["Trình duyệt / client<br/>trên máy chạy Docker"]
+  ext["Người dùng ngoài Internet<br/>(URL công khai của ngrok)"]
+
+  subgraph NET["Mạng nội bộ Docker Compose · mở cổng ra máy chủ: gateway :9100, Prometheus :9090, Grafana :3000 (ngrok :4040 khi bật)"]
+    ngrok["ngrok (profile tunnel, tùy chọn)"]
+    gf["grafana :3000"]
+    pr["prometheus :9090"]
+    gw["gateway :9100"]
+    auth["auth :9104"]
+    cat["catalog :9101"]
+    inv["inventory :9102"]
+    pur["purchasing :9103"]
+    sal["sales :9105"]
+    rep["reporting :9106"]
+    shp["shipping :9107"]
+  end
+
+  subgraph VOL["Volume dữ liệu (gateway, reporting không cần volume)"]
+    vpr[("prometheus-data")]
+    vgf[("grafana-data")]
+    va[("auth-data")]
+    vc[("catalog-data")]
+    vi[("inventory-data")]
+    vp[("purchasing-data")]
+    vs[("sales-data")]
+    vsh[("shipping-data")]
+  end
+
+  user -->|localhost:9100| gw
+  user -.->|localhost:3000| gf
+  ext --> ngrok
+  ngrok -->|gateway:9100| gw
+  gf -->|truy vấn| pr
+
+  gw --> auth
+  gw --> cat
+  gw --> inv
+  gw --> pur
+  gw --> sal
+  gw --> rep
+  gw --> shp
+
+  pr -.->|scrape /metrics| gw
+  pr -.->|scrape| auth
+  pr -.->|scrape| cat
+  pr -.->|scrape| inv
+  pr -.->|scrape| pur
+  pr -.->|scrape| sal
+  pr -.->|scrape| rep
+  pr -.->|scrape| shp
+
+  auth --- va
+  cat --- vc
+  inv --- vi
+  pur --- vp
+  sal --- vs
+  shp --- vsh
+  pr --- vpr
+  gf --- vgf

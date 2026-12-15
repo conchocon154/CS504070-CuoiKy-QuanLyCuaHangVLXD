@@ -1,0 +1,115 @@
+---
+config:
+  layout: elk
+---
+erDiagram
+  ITEMS {
+    int id PK "khóa nội bộ, máy dùng"
+    text code UK "mã vật tư, không đổi"
+    text barcode UK "GTIN, có chữ số kiểm tra"
+    int track_lot "1 = theo dõi lô, hạn"
+    real min_stock
+    real unit_price
+    int active "xóa mềm"
+  }
+  WAREHOUSES {
+    int id PK
+    text code UK "KHO-01"
+  }
+  STOCK {
+    int warehouse_id PK,FK
+    int item_id PK "logic → ITEMS"
+    real qty "tổng theo kho"
+  }
+  STOCK_LOTS {
+    int warehouse_id PK,FK
+    int item_id PK
+    text lot_no PK "L2612"
+    text bin PK "vị trí kệ B-02-01"
+    text expiry_date
+    real qty
+  }
+  MOVEMENTS {
+    int id PK
+    int warehouse_id FK
+    int item_id "logic → ITEMS"
+    text direction "IN | OUT"
+    real qty
+    text doc_no "PN-2026-00001"
+    text reference "PO-..., SO-..."
+    text idem_key UK "khóa chống ghi trùng"
+  }
+  MOVEMENT_LOTS {
+    int movement_id FK
+    text lot_no
+    text bin
+    text expiry_date
+    real qty
+  }
+  SUPPLIERS {
+    int id PK
+    text code UK "NCC-01"
+    text name
+  }
+  PURCHASE_ORDERS {
+    int id PK
+    text code UK "PO-2026-00001"
+    int supplier_id FK
+    int warehouse_id "logic → WAREHOUSES"
+    text status
+    text created_by
+    text approved_by
+  }
+  PO_LINES {
+    int id PK
+    int po_id FK
+    int item_id "logic → ITEMS"
+    real qty_ordered
+    real qty_received
+  }
+  INSPECTIONS {
+    int id PK
+    text code UK "KN-2026-00001"
+    int po_id FK
+    text receipt_no "PN-2026-00001"
+    text inspected_by
+  }
+  INSPECTION_LINES {
+    int inspection_id FK
+    int line_id FK "→ PO_LINES"
+    int item_id "logic → ITEMS"
+    real qty_delivered
+    real qty_accepted
+    real qty_rejected
+    text reject_reason
+    text lot_no
+    text expiry_date
+    text bin
+  }
+  RECEIPTS {
+    int id PK
+    int po_id FK
+    int line_id FK "→ PO_LINES"
+    real qty "phần đạt"
+    text idem_key UK
+    text status "PENDING | DONE | FAILED"
+    text doc_no "PN-..."
+    text lot_no
+    text bin
+  }
+
+  WAREHOUSES ||--o{ STOCK : "có"
+  STOCK ||--o{ STOCK_LOTS : "chi tiết"
+  WAREHOUSES ||--o{ MOVEMENTS : "ghi tại"
+  MOVEMENTS ||--|{ MOVEMENT_LOTS : "lấy từ lô"
+  ITEMS ||..o{ STOCK : "item_id (logic)"
+  ITEMS ||..o{ PO_LINES : "item_id (logic)"
+
+  SUPPLIERS ||--o{ PURCHASE_ORDERS : "cung cấp"
+  PURCHASE_ORDERS ||--|{ PO_LINES : "gồm"
+  PURCHASE_ORDERS ||--o{ INSPECTIONS : "kiểm nghiệm"
+  INSPECTIONS ||--|{ INSPECTION_LINES : "gồm"
+  PO_LINES ||--o{ INSPECTION_LINES : "được kiểm"
+  PO_LINES ||--o{ RECEIPTS : "phiếu nhập phần đạt"
+  INSPECTIONS |o..o{ RECEIPTS : "receipt_no = doc_no"
+  RECEIPTS |o..o| MOVEMENTS : "idem_key (logic)"

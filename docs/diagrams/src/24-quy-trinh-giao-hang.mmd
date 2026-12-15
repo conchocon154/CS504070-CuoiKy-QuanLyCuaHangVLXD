@@ -1,0 +1,60 @@
+---
+config:
+  flowchart:
+    rankSpacing: 30
+    nodeSpacing: 20
+---
+flowchart TB
+  subgraph BH["Bán hàng · sales"]
+    s1["1. Lập đơn bán SO-2026-xxxxx<br/>có thể chỉ định NCC, ngày nhập, số lô<br/>in đơn đặt hàng, khách ký"]
+    s2["2. Gửi đơn · SUBMITTED<br/>(duyệt đề nghị xuất nội bộ: chưa có)"]
+  end
+  subgraph TK["Thủ kho · sales + inventory"]
+    s3["3. Lập phiếu soạn SH-2026-xxxxx<br/>kho chọn lô, kệ theo FEFO<br/>chưa trừ tồn"]
+    s4["4. Soạn hàng có quét<br/>quét mã, gõ số lô, số lượng"]
+    d4{"Đúng hàng, đúng lô,<br/>không lấy dư?"}
+    e4(["Chặn 422 · lấy lại đúng<br/>lô, kệ ghi trên phiếu"])
+    s5["5. Xuất kho theo Saga<br/>phiếu xuất PX (02-VT) · hóa đơn HD<br/>mã nhận hàng 6 số (bán hàng báo khách)"]
+    d5{"Lô đã soạn<br/>còn đủ?"}
+    e5(["Nhập bù lệnh đã xuất<br/>409 · soạn lại"])
+    s6["6. Đóng kiện, in nhãn QR<br/>&lt;vận đơn&gt;-K1 … Kn<br/>in phiếu giao cho xe, bảng kê chuyến"]
+  end
+  subgraph GH["Giao hàng · shipping (thủ kho, tài xế hoặc hãng)"]
+    dm{"Cách giao?"}
+    s6b["Quét nhãn từng kiện<br/>lên xe / bàn giao hãng"]
+    d6{"Đủ n/n kiện,<br/>đúng vận đơn?"}
+    s7["7. Giao tới địa chỉ<br/>OUT_FOR_DELIVERY"]
+    d7{"Gặp người nhận?"}
+    ok(["DELIVERED · báo sales<br/>đơn hoàn tất"])
+    f8["8. FAILED · giao lại<br/>hoặc hoàn về kho"]
+    rt(["RETURNED · báo sales"])
+  end
+  subgraph NN["Người nhận hàng"]
+    n1["Đọc mã nhận hàng 6 số<br/>ký phiếu xuất 02-VT"]
+    dc{"Mã đúng?"}
+    ec(["Không giao · sai 5 lần khóa<br/>bán hàng mở khóa"])
+  end
+  subgraph HK["Thủ kho · nhập lại hàng hoàn"]
+    r1["Nhập lại đúng lô, kệ, NCC, ngày nhập<br/>phiếu HK-2026-xxxxx<br/>đơn không tính doanh thu"]
+  end
+  subgraph KT["Kế toán · ngoài hệ thống"]
+    k1["Đối chiếu HD, PX đã ký, HK<br/>hạch toán doanh thu"]
+  end
+
+  s1 --> s2 --> s3 --> s4 --> d4
+  d4 -->|Sai| e4 --> s4
+  d4 -->|Đủ, đúng| s5 --> d5
+  d5 -->|Không| e5 --> s3
+  d5 -->|Có| s6 --> dm
+  dm -->|Xe công ty, hãng| s6b --> d6
+  d6 -->|Chưa / nhãn lạ| s6b
+  d6 -->|Đủ| s7 --> d7
+  dm -->|Khách tự lấy| n1
+  d7 -->|Có| n1 --> dc
+  dc -->|Sai| ec
+  dc -->|Đúng| ok
+  d7 -->|Vắng, từ chối| f8
+  f8 -.->|giao lại| s7
+  f8 -->|hoàn| rt --> r1
+  ok --> k1
+  r1 --> k1

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tra cứu vận đơn</title>
+<style>
+  :root { --accent:#1d4ed8; --muted:#64748b; --line:#e2e8f0; --ok:#166534; --warn:#991b1b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:#f8fafc; color:#0f172a; }
+  header { background:#0f172a; color:#fff; padding:16px; }
+  header h1 { margin:0; font-size:19px; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  form { display:flex; gap:8px; margin-bottom:16px; }
+  input { flex:1; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; text-transform:uppercase; }
+  button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .status { font-size:20px; font-weight:700; margin:4px 0 8px; }
+  .status.DELIVERED { color:var(--ok); } .status.FAILED, .status.RETURNED { color:var(--warn); }
+  .meta { color:var(--muted); font-size:14px; line-height:1.6; }
+  ol { list-style:none; padding:0; margin:14px 0 0; border-left:2px solid var(--line); }
+  li { position:relative; padding:0 0 14px 16px; }
+  li::before { content:""; position:absolute; left:-7px; top:4px; width:12px; height:12px; border-radius:50%; background:var(--line); }
+  li:last-child::before { background:var(--accent); }
+  li b { display:block; } li span { color:var(--muted); font-size:13px; }
+  .err { color:var(--warn); }
+  .note { color:var(--muted); font-size:12px; margin-top:14px; }
+</style>
+</head>
+<body>
+<header><h1>Tra cứu vận đơn · Cửa hàng vật liệu xây dựng (demo)</h1></header>
+<main>
+  <form onsubmit="event.preventDefault(); track(document.getElementById('code').value)">
+    <input id="code" placeholder="Nhập mã vận đơn, ví dụ SIM123456789" autocomplete="off">
+    <button type="submit">Tra cứu</button>
+  </form>
+  <div id="out"></div>
+  <p class="note">Trang chỉ hiện hành trình giao hàng. Tên và số điện thoại người nhận được che bớt, không hiện địa chỉ.</p>
+</main>
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function track(code) {
+  code = String(code || "").trim().toUpperCase();
+  const out = document.getElementById("out");
+  if (!code) return;
+  history.replaceState(null, "", `?code=${encodeURIComponent(code)}`);
+  out.innerHTML = `<div class="card">Đang tra cứu...</div>`;
+  try {
+    const res = await fetch(`/api/shipping/track/${encodeURIComponent(code)}`);
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || `Lỗi ${res.status}`);
+    out.innerHTML = `<div class="card">
+      <div class="meta">Mã vận đơn <b>${esc(d.tracking_no)}</b> · ${esc(d.carrier)}</div>
+      <div class="status ${esc(d.status)}">${esc(d.status_text)}</div>
+      <div class="meta">Người nhận: ${esc(d.receiver)} ${esc(d.receiver_phone)}${d.cod_amount ? ` · Thu hộ: ${Number(d.cod_amount).toLocaleString("vi-VN")} đ` : ""}</div>
+      <ol>${d.events.map(e => `<li><b>${esc(e.status_text)}</b><span>${esc(e.at)}${e.place ? " · " + esc(e.place) : ""}</span></li>`).join("")}</ol>
+    </div>`;
+  } catch (e) {
+    out.innerHTML = `<div class="card err">${esc(e.message)}</div>`;
+  }
+}
+const q = new URLSearchParams(location.search).get("code");
+if (q) { document.getElementById("code").value = q; track(q); }
+</script>
+</body>
+</html>

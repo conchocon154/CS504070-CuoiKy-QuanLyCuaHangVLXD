@@ -1,0 +1,13 @@
+.venv/
+data/
+logs/
+run/
+__pycache__/
+.pytest_cache/
+.env
+data-backup/
+.DS_Store
+node_modules/
+*.pyc
+.~lock.*
+~$*

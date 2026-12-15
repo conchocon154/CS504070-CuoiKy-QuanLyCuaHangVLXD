@@ -1,0 +1,22 @@
+# Bản chạy thẳng trên máy (không Docker): dịch vụ nghe ở 127.0.0.1. Bản Docker ở monitoring/prometheus/prometheus.yml.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: gateway
+    static_configs: [{ targets: ["127.0.0.1:9100"] }]
+  - job_name: auth
+    static_configs: [{ targets: ["127.0.0.1:9104"] }]
+  - job_name: catalog
+    static_configs: [{ targets: ["127.0.0.1:9101"] }]
+  - job_name: inventory
+    static_configs: [{ targets: ["127.0.0.1:9102"] }]
+  - job_name: purchasing
+    static_configs: [{ targets: ["127.0.0.1:9103"] }]
+  - job_name: sales
+    static_configs: [{ targets: ["127.0.0.1:9105"] }]
+  - job_name: reporting
+    static_configs: [{ targets: ["127.0.0.1:9106"] }]
+  - job_name: shipping
+    static_configs: [{ targets: ["127.0.0.1:9107"] }]

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="851" viewBox="0 0 1340 851" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="tri" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 Z" fill="#fff" stroke="#1f2937" stroke-width="1.4"/></marker><marker id="open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path d="M0,0 L11,6 L0,12" fill="none" stroke="#1f2937" stroke-width="1.4"/></marker></defs>
+<rect width="1340" height="851" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="700" fill="#111827">Phân hệ Vận chuyển (shipping-service)</text>
+<rect x="315" y="70" width="565" height="677.0" rx="6" fill="#f9fafb" stroke="#374151" stroke-width="1.4"/>
+<text x="327" y="90" font-size="12.5" font-weight="700" fill="#374151" text-anchor="start">Vận chuyển</text>
+<rect x="905" y="70" width="310" height="677.0" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="917" y="90" font-size="12.5" font-weight="700" fill="#374151" text-anchor="start">Phân hệ Bán hàng</text>
+<line x1="164" y1="279" x2="355" y2="120" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="164" y1="279" x2="355" y2="182" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="164" y1="279" x2="355" y2="244" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="164" y1="279" x2="355" y2="306" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="164" y1="279" x2="355" y2="368" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="164" y1="279" x2="355" y2="492" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="164" y1="486" x2="355" y2="492" stroke="#4b5563" stroke-width="1.2"/>
+<line x1="164" y1="646" x2="355" y2="616" stroke="#4b5563" stroke-width="1.2"/>
+<ellipse cx="1060" cy="182.0" rx="140" ry="21" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="1060" y="186.0" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-B4</tspan>  Giao hàng theo đơn</text>
+<ellipse cx="1060" cy="554.0" rx="140" ry="21" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="1060" y="558.0" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-B10</tspan>  Kiểm mã nhận hàng</text>
+<ellipse cx="1060" cy="430.0" rx="140" ry="21" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="1060" y="434.0" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-B11</tspan>  Nhập lại hàng hoàn</text>
+<line x1="685" y1="182" x2="920" y2="182" stroke="#1f2937" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="873" y="176" font-size="11" font-weight="400" fill="#374151" text-anchor="end">«extend»</text>
+<text x="873" y="195" font-size="10.5" font-weight="400" fill="#6b7280" text-anchor="end">[giao bằng xe hoặc hãng]</text>
+<path d="M 611,538 C 740,538 740,508 629,508" fill="none" stroke="#1f2937" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="732" y="523" font-size="11" font-weight="400" fill="#374151" text-anchor="start">«extend»</text>
+<text x="732" y="537" font-size="10.5" font-weight="400" fill="#6b7280" text-anchor="start">[đọc đúng mã 6 số]</text>
+<path d="M 611,446 C 770,446 770,476 629,476" fill="none" stroke="#1f2937" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="755" y="461" font-size="11" font-weight="400" fill="#374151" text-anchor="start">«extend»</text>
+<text x="755" y="475" font-size="10.5" font-weight="400" fill="#6b7280" text-anchor="start">[hoàn về]</text>
+<line x1="685" y1="554" x2="920" y2="554" stroke="#1f2937" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="873" y="548" font-size="11" font-weight="400" fill="#374151" text-anchor="end">«include»</text>
+<line x1="685" y1="430" x2="920" y2="430" stroke="#1f2937" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="873" y="424" font-size="11" font-weight="400" fill="#374151" text-anchor="end">«include»</text>
+<ellipse cx="520" cy="120" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="124" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-V1</tspan>  Quản lý xe giao hàng</text>
+<ellipse cx="520" cy="182" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="186" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-V2</tspan>  Lập vận đơn</text>
+<ellipse cx="520" cy="244" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="248" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-V3</tspan>  In nhãn kiện có mã QR</text>
+<ellipse cx="520" cy="306" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="310" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-V4</tspan>  Quét nhãn kiện lên xe</text>
+<ellipse cx="520" cy="368" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="372" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-V8</tspan>  Mô phỏng hãng vận chuyển</text>
+<ellipse cx="520" cy="430" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="434" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-V7</tspan>  Báo hoàn về kho</text>
+<ellipse cx="520" cy="492" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="496" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-V5</tspan>  Cập nhật hành trình giao</text>
+<ellipse cx="520" cy="554" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="558" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-V6</tspan>  Báo giao thành công</text>
+<ellipse cx="520" cy="616" rx="165" ry="21" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+<text x="520" y="620" text-anchor="middle" font-size="12" fill="#111827"><tspan font-weight="700" fill="#1e40af">UC-V9</tspan>  Tra cứu vận đơn công khai</text>
+<circle cx="140" cy="245.33333333333331" r="12" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="257" x2="140" y2="301" stroke="#1f2937" stroke-width="2"/>
+<line x1="116" y1="279" x2="164" y2="279" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="301" x2="124" y2="329" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="301" x2="156" y2="329" stroke="#1f2937" stroke-width="2"/>
+<text x="140" y="349" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">Thủ kho</text>
+<text x="140" y="365" font-size="12" font-weight="400" fill="#374151" text-anchor="middle">(THU_KHO)</text>
+<circle cx="140" cy="452.0" r="12" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="464" x2="140" y2="508" stroke="#1f2937" stroke-width="2"/>
+<line x1="116" y1="486" x2="164" y2="486" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="508" x2="124" y2="536" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="508" x2="156" y2="536" stroke="#1f2937" stroke-width="2"/>
+<text x="140" y="556" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">Bán hàng</text>
+<text x="140" y="572" font-size="12" font-weight="400" fill="#374151" text-anchor="middle">(BAN_HANG)</text>
+<circle cx="140" cy="612.0" r="12" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="624" x2="140" y2="668" stroke="#1f2937" stroke-width="2"/>
+<line x1="116" y1="646" x2="164" y2="646" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="668" x2="124" y2="696" stroke="#1f2937" stroke-width="2"/>
+<line x1="140" y1="668" x2="156" y2="696" stroke="#1f2937" stroke-width="2"/>
+<text x="140" y="716" font-size="13" font-weight="700" fill="#111827" text-anchor="middle">Người nhận hàng</text>
+<text x="140" y="732" font-size="12" font-weight="400" fill="#374151" text-anchor="middle">(bên ngoài)</text>
+<text x="20" y="787" font-size="12" font-weight="400" fill="#374151" text-anchor="start">Chưa quét đủ nhãn kiện (UC-V4) thì UC-V5 không cho xe xuất phát; nhãn của đơn khác bị chặn.</text>
+<text x="20" y="805" font-size="12" font-weight="400" fill="#374151" text-anchor="start">UC-V8 chỉ để demo: thủ kho bấm thay hãng, hành trình cũng kết thúc bằng UC-V6 hoặc UC-V7.</text>
+<text x="20" y="823" font-size="12" font-weight="400" fill="#374151" text-anchor="start">Mã nhận hàng chỉ nằm ở sales; shipping hỏi sales qua UC-B10, không lưu mã. Khách tự lấy thì không có vận đơn.</text>
+</svg>
